@@ -111,9 +111,13 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
   <p class="lede">Revision guide for <code>6 - Data Leakage (Exc) (my notes).ipynb</code> (StreamBox churn data). Part A builds intuition: what leakage is, where it hides, and how a Pipeline seals it. Part B walks the exercise section by section with oral-exam questions.</p>
   <span class="coords">StreamBox · 2,000 synthetic customers · 11 columns · churn rate 38.15% · 3 missing columns: age 153, weekly_usage_hours 185, payment_method 105</span>
   <nav class="toc" aria-label="Contents">
+    <a href="#map">Slide map</a>
     <a href="#leakage">What is leakage?</a>
+    <a href="#slides-types">Types in detail</a>
     <a href="#threshold">Threshold &amp; confusion</a>
+    <a href="#slides-avoid">Detect &amp; avoid</a>
     <a href="#pipeline">Pipeline anatomy</a>
+    <a href="#plain">In plain words</a>
     <a href="#supervised-leak">Supervised leakage</a>
     <a href="#s2">Exercise: Target Leakage</a>
     <a href="#s3">Exercise: Split &amp; Prep</a>
@@ -121,8 +125,29 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
     <a href="#s6">Exercise: GridSearch</a>
     <a href="#s7">Scenarios</a>
     <a href="#oral">Oral prep</a>
+    <a href="#oral2">More oral questions</a>
   </nav>
 </header>
+
+<section id="map">
+  <span class="stepno">SLIDE MAP</span>
+  <h2>Follow the slides with this guide</h2>
+  <p class="small muted">The Lecture 6 slides are short and build up line by line. They are listed here by title, in lecture order. The right column says where this guide explains them.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Slide title</th><th>Where in this guide</th></tr></thead>
+      <tbody>
+        <tr><td>Data Leakage - Overview · What is it? · Data leakage (definition, symptom, reality) · Two main types</td><td>Idea 1, then Types in detail</td></tr>
+        <tr><td>Target Leakage (table of problems and AUC, windmill example, easy to detect)</td><td>Types in detail, and Exercise: Target Leakage</td></tr>
+        <tr><td>Train/Test Contamination (bad split, feature selection before split, imputation/scaling before split)</td><td>Types in detail, Supervised leakage, Exercise: Split &amp; Prep</td></tr>
+        <tr><td>How to detect? (red flags)</td><td>Detect &amp; avoid</td></tr>
+        <tr><td>How to avoid? (split first, fit only on train, lock the test set, validate properly, time and causality, audit features)</td><td>Detect &amp; avoid</td></tr>
+        <tr><td>How to avoid? Use ML Pipelines (Pipeline + ColumnTransformer, cross-validate the whole pipeline)</td><td>Pipeline anatomy, In plain words, Exercise: Pipeline</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Not on the slides but in this guide because the exercise needs it: thresholds and the confusion matrix (Idea 2), the StreamBox numbers, GridSearchCV and the spot-the-leakage scenarios.</p>
+</section>
 
 <div class="part">Part A · The ideas</div>
 
@@ -150,6 +175,58 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
     <p><b>Check:</b> the marketing team runs a model first thing Monday morning, before any customer has called to cancel this month. What is the value of <code>retention_offer_sent</code> for every row?</p>
     <div class="opts"><button data-v="a">Either 0 or 1, depending on last month's history</button><button data-v="b">Always 0 — no offer has been sent yet</button><button data-v="c">It depends on the threshold</button></div>
     <p class="fb" data-ok="Exactly. At prediction time the retention team hasn't acted yet. So the model sees retention_offer_sent = 0 for everyone. A model that relied on this column to decide who churns will now predict nobody churns — recall drops to 0.00." data-no="Think about timing. The offer is sent *after* the customer calls to cancel. On Monday morning, no one has called yet. So the feature is 0 for every active customer."></p>
+  </div>
+</section>
+
+<section id="slides-types">
+  <span class="stepno">SLIDES · THE TWO TYPES IN DETAIL</span>
+  <h2>What the slides say, row by row</h2>
+  <div class="grid2">
+    <div class="box">
+      <h3>The definition</h3>
+      <p class="small">Training data contains information about the target (the "future") that will not be available at prediction time.</p>
+    </div>
+    <div class="box">
+      <h3>The symptom</h3>
+      <p class="small">"Too good to be true" validation scores.</p>
+    </div>
+    <div class="box">
+      <h3>The reality</h3>
+      <p class="small">The model memorizes answers instead of learning patterns, and fails in production.</p>
+    </div>
+  </div>
+  <h3>1. Target leakage: the obvious one</h3>
+  <p class="small">It has the most obvious effect on performance and can destroy a model in production, but it is the easiest to find.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Problem (slide)</th><th>AUC on the slide</th><th>Plain example</th></tr></thead>
+      <tbody>
+        <tr><td>Target (outcome) variable included in the training phase</td><td>Perfect</td><td>The <code>churn</code> column is left in X. The model just reads the answer.</td></tr>
+        <tr><td>Variables only known after the event are included (chronology)</td><td>Perfect to good</td><td><code>retention_offer_sent</code>: the offer is sent after the customer decides to leave (AUC 0.956 alone).</td></tr>
+        <tr><td>Time series values after the event are included (windmill failure detection)</td><td>Problem specific</td><td>Predicting a windmill failure with sensor readings recorded after the failure had started.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">The AUC column of this slide is garbled in the PDF text, so the words above are my best reading. Check them on the slide. The slide also lists "slow models!" next to "easy to detect"; I could not tell what it points to, so ask in class if it comes up.</p>
+  <h3>2. Train/test contamination: the quiet one</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Problem (slide)</th><th>AUC on the slide</th><th>Plain example</th></tr></thead>
+      <tbody>
+        <tr><td>Bad train/test split or fold selection: test set information is in the training data (patients, windmills)</td><td>Optimistic</td><td>10,000 X-ray images of 3,000 patients, split by image. The same patient is in train and test.</td></tr>
+        <tr><td>Feature selection before the train/test split</td><td>Optimistic</td><td>SelectKBest on all data: AUC 0.876 on pure noise (exercise section 4.2).</td></tr>
+        <tr><td>Imputation or scaling before the train/test split</td><td>Optimistic</td><td>Mean and std computed with the test rows included. Here the effect was below 0.001.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="gotcha">
+    <span class="eyebrow">Why this one is dangerous</span>
+    <p class="small">These are smaller problems, so they are harder to detect. They happen more often in the real world, mostly in the preprocessing phase. The slides call all three "optimistic", but in the exercise feature selection was catastrophic (0.876 on noise) while scaling was negligible. The difference: feature selection looks at the labels y, scaling does not.</p>
+  </div>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> you pick the 20 best features using all 2,000 rows, then split into train and test. Which type of leakage is this?</p>
+    <div class="opts"><button data-v="a">Target leakage</button><button data-v="b">Train/test contamination</button><button data-v="c">Neither, it is normal preprocessing</button></div>
+    <p class="fb" data-ok="Right. Nothing in the features comes from the future. The problem is that the test rows helped choose the features, so the test set is no longer fresh." data-no="Think about what went wrong: the features are fine in time, but the test rows were used when choosing them. That is contamination of the test set, not a post-event feature."></p>
   </div>
 </section>
 
@@ -191,6 +268,35 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
     <p><b>Check:</b> the model predicts probability 0.80 for a customer who actually stays (true label 0). At threshold 0.50, this is a…</p>
     <div class="opts"><button data-v="a">True Negative</button><button data-v="b">True Positive</button><button data-v="c">False Positive</button><button data-v="d">False Negative</button></div>
     <p class="fb" data-ok="Correct. The model predicted 1 (≥0.50), but the truth was 0. Predicted 1, truth 0 → False Positive." data-no="Work out: predicted = prob ≥ threshold = 0.80 ≥ 0.50 → predict 1. Truth = 0. So the model said churn, but the customer stayed. That's a False Positive."></p>
+  </div>
+</section>
+
+<section id="slides-avoid">
+  <span class="stepno">SLIDES · HOW TO DETECT AND HOW TO AVOID</span>
+  <h2>Red flags and the rules that prevent leakage</h2>
+  <div class="grid2">
+    <div class="box">
+      <h3>Red flags (slide: How to detect?)</h3>
+      <p class="small">1. The model gives an error in production, for example a feature is missing.<br>2. Near-perfect performance on the test set (above 95% AUC).<br>3. Oddly correlated features: check whether the chronology is right.</p>
+    </div>
+    <div class="box">
+      <h3>The question to ask for every feature</h3>
+      <p class="small">"Do I know this value at the moment I must predict?" The slide example: do I know <code>sales_amount</code> (the quantity) when I must predict the sales value? If the answer is no, it is leakage.</p>
+    </div>
+  </div>
+  <ol class="trail">
+    <li><b>Split first.</b> Create train, validation and test before any processing. Use StratifiedKFold for classification, TimeSeriesSplit for temporal data, GroupKFold for grouped entities (patients, windmills).</li>
+    <li><b>Fit only on train.</b> Imputers, encoders and scalers learn their numbers on train. Apply the fitted objects to validation and test. Pipeline plus ColumnTransformer enforces this.</li>
+    <li><b>Lock the test set.</b> Keep it untouched until the very end and evaluate once.</li>
+    <li><b>Validate properly.</b> Do the hyperparameter search inside cross-validation on the training data. Never use test data in tuning. (This slide is cut off in the PDF; this is my reading.)</li>
+    <li><b>Respect time and causality.</b> Build features only from information that is available at prediction time. Nothing from after the event.</li>
+    <li><b>Audit features.</b> Track timestamps and lineage. Flag features that are suspiciously correlated with the target, given the timeline.</li>
+    <li><b>Use ML pipelines.</b> All steps, from preparation to the model, live inside the pipeline, and you cross-validate the whole pipeline.</li>
+  </ol>
+  <div class="quiz" data-answer="c">
+    <p><b>Check:</b> 3,000 patients have 10,000 X-ray images in total. Which splitter keeps one patient's images together?</p>
+    <div class="opts"><button data-v="a">StratifiedKFold</button><button data-v="b">TimeSeriesSplit</button><button data-v="c">GroupKFold</button></div>
+    <p class="fb" data-ok="Right. GroupKFold treats the patient ID as a group and puts all images of one patient in the same fold, so a patient is never in both train and test." data-no="StratifiedKFold keeps class proportions but still mixes the same patient across folds. TimeSeriesSplit is for ordered time data. The grouped entities (patients) need GroupKFold."></p>
   </div>
 </section>
 
@@ -244,6 +350,46 @@ model = Pipeline([
     <p><b>Check:</b> in a 5-fold cross-validation round, on which data does the imputer learn its median values?</p>
     <div class="opts"><button data-v="a">The 4 training folds of that round (~1280 rows)</button><button data-v="b">All 1600 X_train rows</button><button data-v="c">The full 2000-row dataset</button></div>
     <p class="fb" data-ok="Correct! In each fold, the Pipeline's fit() method runs only on the 4 training folds. The held-out fold (~320 rows) is only ever transformed, never fitted. That's exactly what prevents leakage." data-no="With a Pipeline inside cross_val_score, only the 4 training folds are passed to fit(). The held-out validation fold is kept completely unseen — it only receives transform(), not fit_transform()."></p>
+  </div>
+</section>
+
+<section id="plain">
+  <span class="stepno">IN PLAIN WORDS · THE THINGS THAT WERE HARD</span>
+  <h2>Scaling, fit vs transform and the CV round</h2>
+  <div class="grid2">
+    <div class="box">
+      <h3>Scaling = steps from the average</h3>
+      <p class="small"><code>scaled = (value - mean) / std</code>. After scaling, the mean of the column is 0 (not 1) and the std is 1. There is one mean and one std per column, shared by all rows. A house with 4 bathrooms, when the training mean is 1.56 and the std is 0.55, becomes (4 - 1.56) / 0.55 = +4.4. That is fine, it is just information: the model extrapolates.</p>
+    </div>
+    <div class="box">
+      <h3>fit learns, transform applies</h3>
+      <p class="small"><code>fit</code> learns the numbers (medians, means, stds, categories) from the training rows only. <code>transform</code> uses those numbers on any rows. Fitting on all data first changes the numbers: in your Pipelines notebook the LotArea mean was 10,719 on train and 10,517 on all data.</p>
+    </div>
+  </div>
+  <div class="box">
+    <h3>What happens inside one CV round</h3>
+    <pre>X_train (1600 rows) -> 5 folds of 320 rows
+
+Round 1:  [ VAL ][ train ][ train ][ train ][ train ]
+              ^ held out        ^ 1280 rows
+
+imputer and scaler: fit on the 1280 training rows of this round
+                    transform both the 1280 and the held-out 320
+X_test (400 rows):  not touched at all</pre>
+    <p class="small">Cross-validation splits X_train into folds. It does not use "data left over from training". The Pipeline refits the imputer and scaler in every round, so the held-out fold never helps choose a median.</p>
+  </div>
+  <div class="box">
+    <h3>Reading train / CV / test scores</h3>
+    <pre>train 0.874   CV 0.860   test 0.866   all close   -> no overfitting, no leakage
+train 0.99    CV 0.80    test 0.79    train far above -> overfitting
+CV 0.956 and test 0.95 on honest-looking data       -> suspect leakage</pre>
+    <p class="small">The <code>groupby('churn').mean()</code> table is plain exploratory arithmetic on the raw data. It has nothing to do with model fitting. It reveals target leakage by showing a feature (like <code>retention_offer_sent</code>, 0.037 vs 0.949) that differs 25 times between the groups.</p>
+  </div>
+  <p class="small"><code>handle_unknown="ignore"</code> in OneHotEncoder: a category never seen in training (for example HouseStyle "3Story") becomes all zeros instead of raising a ValueError.</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> train accuracy 0.99, CV accuracy 0.80. What does that gap suggest?</p>
+    <div class="opts"><button data-v="a">Leakage, because the scores are too good</button><button data-v="b">Overfitting: the model memorized the training data</button><button data-v="c">Nothing, a gap is normal</button></div>
+    <p class="fb" data-ok="Right. Train far above CV is overfitting. Leakage shows up as CV and test scores that are suspiciously high, not as a big gap." data-no="Look at which score is too high. Train is high and CV is low, so the model memorized training data (overfitting). Leakage would make CV and test high too."></p>
   </div>
 </section>
 
@@ -442,6 +588,17 @@ model = Pipeline([
       <li><b>Evaluate once on X_test</b> — this is your final, honest number.</li>
     </ol>
   </div></details>
+</section>
+
+<section id="oral2">
+  <span class="stepno">ORAL EXAM PREP · FROM THE SLIDES</span>
+  <h2>More questions to say out loud</h2>
+  <div class="box"><h3>11. Define data leakage and name its symptom.</h3><p class="small">Training data contains information about the target (the future) that will not exist at prediction time. The symptom is "too good to be true" validation scores, and the model fails in production.</p></div>
+  <div class="box"><h3>12. Why is target leakage easier to detect than train/test contamination?</h3><p class="small">Target leakage gives extreme scores (near-perfect AUC), so it stands out. Contamination gives small, optimistic gaps, and it hides in preprocessing, so it is harder to see and happens more often.</p></div>
+  <div class="box"><h3>13. Give two red flags that leakage may be present.</h3><p class="small">Near-perfect test performance (above 95% AUC), an error in production because a feature is missing, or oddly correlated features whose chronology does not fit.</p></div>
+  <div class="box"><h3>14. Which splitter for patients, which for time series, which for classification?</h3><p class="small">GroupKFold for grouped entities like patients or windmills, TimeSeriesSplit for temporal data, StratifiedKFold for classification (keeps class proportions).</p></div>
+  <div class="box"><h3>15. What question do you ask about each feature?</h3><p class="small">Do I know this value at the moment I must predict? If not, it is leakage (slide example: sales_amount when predicting the sales value).</p></div>
+  <div class="box"><h3>16. Why is "fit only on train" more than a rule of thumb?</h3><p class="small">Because every number a preprocessing step learns (median, mean, std, categories, selected features) carries information. If the test rows help compute it, the test set is no longer a fair, unseen exam.</p></div>
 </section>
 
 <footer>Numbers from your <span class="mono">6 - Data Leakage/6 - Data Leakage (Exc) (my notes).ipynb</span> (2,000 StreamBox customers, <code>random_state=42</code>, scikit-learn 1.9 in <code>.venv/</code>).</footer>

@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Performance Evaluation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#16191e; --ink-soft:#3d444d;
+  --paper:#f4f4f2; --surface:#f7f8f5; --accent:#b0c9e2; --paper-strong:#649fd3;
+  --accent-coral:#e28568; --accent-apricot:#ecaa4f; --accent-rose:#d983ae;
+  --positive:#2e7d4f; --negative:#c0392b; --white:#ffffff;
+  --border-hard:2px solid var(--ink);
+  --shadow:7px 7px 0 var(--ink); --shadow-sm:5px 5px 0 var(--ink);
+  --font:Manrope,"Avenir Next","Segoe UI Variable","Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html{overflow-x:hidden}
+*{border-radius:0!important;box-sizing:border-box}
+body{color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(22,25,30,0.14) 1.5px,transparent 1.5px);background-size:22px 22px;
+  padding-inline:24px;padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:28px}
+.wrap>*{min-width:0}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.85rem,3.5vw,3rem);line-height:1;letter-spacing:-.03em;max-width:18ch}
+h2{display:inline-block;justify-self:start;font-size:1.25rem;padding:.45rem .8rem;background:var(--paper-strong);color:var(--ink)}
+section:nth-of-type(4n+2) h2{background:var(--accent-coral)}
+section:nth-of-type(4n+3) h2{background:var(--accent-apricot)}
+section:nth-of-type(4n) h2{background:var(--accent-rose)}
+h3{font-size:1rem}
+p{margin:0}
+code,.mono{font-family:var(--mono);font-size:.84em;overflow-wrap:anywhere}
+code{background:var(--white);border:1px solid var(--ink);padding:0 4px}
+.eyebrow,.stepno,.part{font-size:.8rem;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft)}
+header,section{background:var(--surface);border:var(--border-hard);box-shadow:var(--shadow);padding:24px;display:grid;gap:16px}
+.lede{color:var(--ink-soft);max-width:64ch}
+.coords{font-family:var(--mono);font-size:.76rem;color:var(--ink-soft)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:.85rem;font-weight:700;color:var(--ink);text-decoration:none;background:var(--white);border:var(--border-hard);padding:4px 10px;transition:transform .18s ease,background-color .18s ease}
+nav.toc a:hover{background:var(--accent);transform:translateY(-1px)}
+.part{padding-block:8px 0;font-size:.9rem;color:var(--ink)}
+.task{background:var(--accent);border:var(--border-hard);padding:12px 16px}
+.task b{font-weight:800}
+details{border:var(--border-hard);background:var(--white)}
+details summary{cursor:pointer;padding:10px 14px;font-weight:700;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+ ";font-weight:800}
+details[open] summary::before{content:"– "}
+details[open] summary{border-bottom:var(--border-hard)}
+details>div{padding:12px 14px 14px;display:grid;gap:10px}
+summary:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible,td:focus-visible{outline:3px solid var(--paper-strong);outline-offset:2px}
+pre{background:var(--white);border:var(--border-hard);padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.5;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.grid2>*{min-width:0}
+.box{background:var(--white);border:var(--border-hard);padding:14px;display:grid;gap:10px;min-width:0}
+.box>*{min-width:0}
+.muted{color:var(--ink-soft)} .small{font-size:.9rem}
+button{font-family:var(--font);font-size:.9rem;font-weight:700;border:var(--border-hard);background:var(--accent);color:var(--ink);padding:6px 12px;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .18s ease,background-color .18s ease}
+button:hover{transform:translateY(-1px)}
+button:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper-strong)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;padding-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-family:var(--mono);font-size:.8rem;font-variant-numeric:tabular-nums;background:var(--white)}
+th,td{border:1px solid var(--ink);padding:6px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink);font-weight:700;background:var(--surface)}
+.gotcha{border:var(--border-hard);border-left:8px solid var(--negative);padding:12px 14px;background:var(--white);display:grid;gap:6px}
+.gotcha .eyebrow{color:var(--negative)}
+.quiz{display:grid;gap:10px}
+.quiz .opts{display:flex;flex-wrap:wrap;gap:12px;padding-bottom:6px}
+.fb{font-size:.92rem;min-height:1.4em;font-weight:600}
+.fb.ok{color:var(--positive)} .fb.no{color:var(--negative)}
+.slider{display:grid;grid-template-columns:170px 1fr 80px;gap:10px;align-items:center;font-family:var(--mono);font-size:.78rem}
+.slider>*{min-width:0}
+.slider output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.verdict{font-size:1.1rem;font-weight:800}
+.hbars{display:grid;gap:6px}
+.hbar{display:grid;grid-template-columns:180px 1fr 64px;gap:8px;align-items:center;font-family:var(--mono);font-size:.76rem}
+.hbar>*{min-width:0}
+.hbar .t{height:14px;background:var(--surface);border:1px solid var(--ink);position:relative}
+.hbar .f{position:absolute;inset:0 auto 0 0;background:var(--paper-strong)}
+.hbar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.hbar .f.bad{background:var(--negative)}
+.cm td{text-align:center;min-width:52px;cursor:pointer}
+.cm td.tp{font-weight:700;color:var(--positive)}
+.cm td.fp{color:var(--negative);font-weight:700}
+.cm td.fn{color:var(--negative);font-weight:700}
+.cm td.tn{font-weight:700;color:var(--positive)}
+.cm td.sel{background:var(--accent)}
+ol.trail{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.pipe-row{display:flex;align-items:center;flex-wrap:wrap;gap:0}
+.pipe-step{background:var(--white);border:var(--border-hard);padding:8px 14px;font-family:var(--mono);font-size:.78rem;font-weight:700}
+.pipe-arrow{font-size:1.2rem;padding:0 6px;color:var(--ink-soft)}
+footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
+@media (max-width:720px){header,section{box-shadow:var(--shadow-sm);padding:16px}body{padding-inline:12px}}
+@media (max-width:560px){.slider{grid-template-columns:1fr 70px}.slider label{grid-column:1/-1}.hbar{grid-template-columns:120px 1fr 52px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.cmt td,.cmt th{text-align:center}
+.cmt td:first-child,.cmt th:first-child{text-align:left}
+</style>
+<div class="wrap">
+<header>
+  <span class="eyebrow">Machine Learning &amp; Forecasting · Lesson 4</span>
+  <h1>Model Performance Evaluation</h1>
+  <p class="lede">Revision guide that follows the Lecture 4 slides in order. Part A explains the metrics with small numbers you can check by hand, plus a threshold explorer. Part B walks through the class notebook (Sonar mines vs rocks) and gives hints, not solutions, for the flower exercise.</p>
+  <span class="coords">Sonar · 208 rows, 60 features, M (mine) vs R (rock) · 70/30 split, 63 test rows (33 M, 30 R) · scikit-learn 1.9</span>
+  <nav class="toc" aria-label="Contents">
+    <a href="#map">Slide map</a>
+    <a href="#reg">Regression metrics</a>
+    <a href="#cm">Confusion matrix</a>
+    <a href="#paradox">Accuracy paradox</a>
+    <a href="#prf">Precision, recall, F1</a>
+    <a href="#explorer">Threshold explorer</a>
+    <a href="#roc">ROC &amp; AUC</a>
+    <a href="#pr">Precision-recall curve</a>
+    <a href="#multi">Multiclass</a>
+    <a href="#choose">Which metric?</a>
+    <a href="#sonar">Notebook: Sonar</a>
+    <a href="#flowers">Exercise: flowers</a>
+    <a href="#oral">Oral prep</a>
+  </nav>
+</header>
+
+<section id="map">
+  <span class="stepno">SLIDE MAP</span>
+  <h2>Follow the slides with this guide</h2>
+  <p class="small muted">Lecture 4 slides in lecture order, by topic. The right column says where this guide explains them.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Slide topic</th><th>Where in this guide</th></tr></thead>
+    <tbody>
+      <tr><td>Regression metrics: MAE, MSE, RMSE, R², D²</td><td>Regression metrics</td></tr>
+      <tr><td>Scoring in GridSearchCV (any metric) · classification metrics list</td><td>Regression metrics, Which metric?</td></tr>
+      <tr><td>Confusion matrix (virus example, 100 people, 5 infected)</td><td>Confusion matrix</td></tr>
+      <tr><td>Accuracy and the accuracy paradox</td><td>Accuracy paradox</td></tr>
+      <tr><td>Precision, recall, F1</td><td>Precision, recall, F1</td></tr>
+      <tr><td>Confusion matrix in scikit-learn (code)</td><td>Confusion matrix, Notebook: Sonar</td></tr>
+      <tr><td>ROC curve (radar history, trade-off, cut-off, perfect and random model)</td><td>Threshold explorer, ROC &amp; AUC</td></tr>
+      <tr><td>AUC</td><td>ROC &amp; AUC</td></tr>
+      <tr><td>Precision-recall curve and average precision</td><td>Precision-recall curve</td></tr>
+      <tr><td>Multiclass ROC (one-vs-rest, one-vs-one)</td><td>Multiclass</td></tr>
+      <tr><td>Usage of the measures</td><td>Which metric?</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Not fully readable in the PDF: some picture slides, a few cut-off lines, and the D² slide (see Regression metrics). I flag these instead of guessing.</p>
+</section>
+
+<div class="part">Part A · The metrics, with small numbers</div>
+
+<section id="reg">
+  <span class="stepno">SLIDES · REGRESSION</span>
+  <h2>Regression metrics in plain words</h2>
+  <p>A regression model predicts a number. Every metric starts from the errors: error = actual − predicted. Tiny example, three houses (in 100k):</p>
+  <div class="scroll"><table>
+    <thead><tr><th>actual</th><th>predicted</th><th>error</th><th>|error|</th><th>error²</th></tr></thead>
+    <tbody>
+      <tr><td>3</td><td>2</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr><td>5</td><td>5</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td>7</td><td>9</td><td>−2</td><td>2</td><td>4</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="box"><h3>MAE = 1.00</h3><p class="small">Mean of |error|: (1+0+2)/3. "On average I am 1 off", in the target's own unit.</p></div>
+    <div class="box"><h3>MSE = 1.67</h3><p class="small">Mean of error²: (1+0+4)/3. Big errors count much more (the 2 contributes 4). The unit is squared, which is awkward to read.</p></div>
+    <div class="box"><h3>RMSE = 1.29</h3><p class="small">Square root of MSE. Back in the target's unit, but still punishes big errors harder than MAE (1.29 vs 1.00).</p></div>
+    <div class="box"><h3>R² = 0.375</h3><p class="small">1 − (sum of squared errors) / (squared distance of the actuals from their mean). Here 1 − 5/8. About 1 means the inputs explain most of the variation; 0 means no better than always predicting the mean.</p></div>
+  </div>
+  <div class="gotcha">
+    <span class="eyebrow">About D² on the slide</span>
+    <p class="small">The slide says D² addresses the problem that R² rises when you add variables. As far as I can tell that is not what D² is: in scikit-learn <code>d2_absolute_error_score</code> and similar functions generalize R² to other error measures. The thing that fixes "R² always rises with more variables" is adjusted R². Ask your instructor which one he means before the exam.</p>
+  </div>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> two models have the same MAE, but model A has one huge miss and model B has many small ones. Which metric shows the difference?</p>
+    <div class="opts"><button data-v="a">MAE</button><button data-v="b">RMSE</button><button data-v="c">Neither</button></div>
+    <p class="fb" data-ok="Right. Squaring punishes the one huge miss, so RMSE of model A is higher." data-no="MAE treats all errors equally, so it cannot see it. RMSE squares first, so one huge miss raises it a lot."></p>
+  </div>
+</section>
+
+<section id="cm">
+  <span class="stepno">SLIDES · CLASSIFICATION</span>
+  <h2>The confusion matrix</h2>
+  <p>For classification we count how predictions match reality. The slide example: 100 people, 5 really infected with a virus. A test finds 4 of them but also wrongly flags 2 healthy people. (The slide's recall 0.8 and precision 0.6666 pin these counts down; the full matrix is my reconstruction.)</p>
+  <div class="scroll"><table class="cmt">
+    <thead><tr><th></th><th>predicted infected</th><th>predicted healthy</th></tr></thead>
+    <tbody>
+      <tr><td>really infected (5)</td><td><b>TP = 4</b></td><td><b>FN = 1</b></td></tr>
+      <tr><td>really healthy (95)</td><td><b>FP = 2</b></td><td><b>TN = 93</b></td></tr>
+    </tbody>
+  </table></div>
+  <ul class="small" style="margin:0;padding-left:1.2em">
+    <li><b>TP</b> infected and flagged. <b>TN</b> healthy and not flagged. Both are correct.</li>
+    <li><b>FP</b> healthy but flagged (false alarm). <b>FN</b> infected but missed (the dangerous one).</li>
+  </ul>
+  <pre># scikit-learn: rows = true class, columns = predicted class
+from sklearn.metrics import confusion_matrix
+confusion_matrix(y_test, y_pred)     # [[TN, FP],
+                                     #  [FN, TP]]  for labels sorted 0,1</pre>
+  <p class="small muted">Careful: with labels 0/1 the matrix is [[TN, FP],[FN, TP]], with the positive class in the last row and column. With string labels the order is alphabetical, so for 'M' and 'R' the first row/column is M.</p>
+</section>
+
+<section id="paradox">
+  <span class="stepno">SLIDE · ACCURACY</span>
+  <h2>Accuracy and the accuracy paradox</h2>
+  <p>Accuracy = correct predictions / all predictions = (TP + TN) / total. In the virus example: (4 + 93)/100 = <b>0.97</b>. Sounds great.</p>
+  <p>Now a useless "model" that says <i>nobody is infected</i>: TN = 95, FN = 5, so accuracy = 95/100 = <b>0.95</b>, and it finds zero sick people. That is the paradox: with imbalanced classes a high accuracy can hide a worthless model.</p>
+  <div class="hbars">
+    <div class="hbar"><span>real test, accuracy</span><div class="t"><div class="f" style="width:97%"></div></div><span>0.97</span></div>
+    <div class="hbar"><span>"nobody sick", accuracy</span><div class="t"><div class="f bad" style="width:95%"></div></div><span>0.95</span></div>
+    <div class="hbar"><span>"nobody sick", recall</span><div class="t"><div class="f bad" style="width:0%"></div></div><span>0.00</span></div>
+  </div>
+  <div class="quiz" data-answer="c">
+    <p><b>Check:</b> 1,000 transactions, 10 fraudulent. A model flags nothing. Its accuracy is…</p>
+    <div class="opts"><button data-v="a">0.50</button><button data-v="b">0.10</button><button data-v="c">0.99</button></div>
+    <p class="fb" data-ok="Right: 990 of 1,000 are correct, yet it catches 0 frauds. Accuracy alone is misleading here." data-no="It is right on all 990 legitimate ones, so 990/1000 = 0.99, while catching no fraud at all."></p>
+  </div>
+</section>
+
+<section id="prf">
+  <span class="stepno">SLIDES · PRECISION, RECALL, F1</span>
+  <h2>Three questions you can ask the model</h2>
+  <div class="grid2">
+    <div class="box"><h3>Precision = TP / (TP + FP)</h3><p class="small">"Of everyone I flagged, how many were really sick?" Virus example: 4/6 = <b>0.667</b>. Low precision = many false alarms.</p></div>
+    <div class="box"><h3>Recall = TP / (TP + FN)</h3><p class="small">"Of everyone really sick, how many did I find?" 4/5 = <b>0.80</b>. Also called sensitivity or TPR. Low recall = missed cases.</p></div>
+    <div class="box"><h3>F1 = 2·P·R / (P + R)</h3><p class="small">The harmonic mean of the two: 2·0.667·0.8 / 1.467 = <b>0.727</b>. It is low whenever one of the two is low, so you cannot hide a weak side.</p></div>
+    <div class="box"><h3>Specificity = TN / (TN + FP)</h3><p class="small">"Of everyone really healthy, how many did I clear?" 93/95 = <b>0.979</b>. This is 1 − FPR, used in the ROC curve.</p></div>
+  </div>
+  <pre>             flagged sick (TP+FP = 6)         really sick (TP+FN = 5)
+precision =  4 correct among the 6 flagged     recall = 4 found among the 5 sick</pre>
+  <p class="small muted">Memory trick: precision looks at the <b>predicted</b> positives (column), recall looks at the <b>real</b> positives (row).</p>
+  <div class="quiz" data-answer="a">
+    <p><b>Check:</b> a cancer screening where missing a sick patient is much worse than a false alarm. Which metric do you push up?</p>
+    <div class="opts"><button data-v="a">Recall</button><button data-v="b">Precision</button><button data-v="c">Accuracy</button></div>
+    <p class="fb" data-ok="Right. Recall counts missed patients (FN), which are the costly errors here." data-no="Missed patients are false negatives, and recall is the metric that punishes them."></p>
+  </div>
+</section>
+
+<section id="explorer">
+  <span class="stepno">SLIDES · ROC CURVE · TRADE-OFF</span>
+  <h2>Threshold explorer</h2>
+  <p>A classifier outputs a probability. The <b>threshold</b> (cut-off) turns it into a yes/no: predict positive if the probability ≥ threshold. Ten patients below, 5 sick (S) and 5 healthy (H), sorted by the model's score. Move the slider and watch the metrics trade off.</p>
+  <div class="scroll"><table id="patients"></table></div>
+  <div class="slider"><label for="cut">Threshold</label><input id="cut" type="range" min="0.05" max="0.99" step="0.01" value="0.50"><output id="cuto"></output></div>
+  <div class="grid2">
+    <div class="box"><h3>Counts</h3><div class="scroll"><table class="cmt"><tbody id="cmx"></tbody></table></div></div>
+    <div class="box"><h3>Metrics</h3><div id="mets" class="small"></div></div>
+  </div>
+  <svg id="rocsvg" viewBox="0 0 260 260" width="100%" style="max-width:340px;background:#fff;border:2px solid #16191e" role="img" aria-label="ROC curve of the ten patients"></svg>
+  <p class="small muted" id="rocnote"></p>
+  <p class="small">What to notice: lowering the threshold moves you up and to the right on the ROC curve. You catch more sick people (TPR up) but also raise more false alarms (FPR up). The dashed diagonal is a random guesser; a perfect model goes through the top-left corner (FPR 0, TPR 1).</p>
+</section>
+
+<section id="roc">
+  <span class="stepno">SLIDES · ROC AND AUC</span>
+  <h2>ROC curve and AUC</h2>
+  <p>ROC (receiver operating characteristic) comes from radar operators in WWII who had to decide how strong a blip must be to call it an enemy plane. The curve plots, for every threshold:</p>
+  <ul class="small" style="margin:0;padding-left:1.2em">
+    <li><b>y-axis</b>: TPR = recall = TP / (TP + FN)</li>
+    <li><b>x-axis</b>: FPR = FP / (FP + TN) = 1 − specificity</li>
+  </ul>
+  <p><b>AUC</b> (area under the curve) is one number for the whole curve: 1.0 is perfect, 0.5 is random guessing. A friendly reading: the chance that a randomly chosen positive gets a higher score than a randomly chosen negative. In the explorer above that is 21 of the 25 sick/healthy pairs, so <b>AUC = 0.84</b>.</p>
+  <h3>Your Sonar model (class notebook)</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>threshold</th><th>TPR (recall)</th><th>FPR</th><th>reading</th></tr></thead>
+    <tbody>
+      <tr><td>0.3</td><td>1.000</td><td>0.500</td><td>finds every mine, half the rocks raise an alarm</td></tr>
+      <tr><td>0.5</td><td>0.818</td><td>0.167</td><td>balanced default</td></tr>
+      <tr><td>0.7</td><td>0.455</td><td>0.000</td><td>no false alarms, but misses over half the mines</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">AUC of this model: <b>0.932</b>. AUC does not depend on one threshold, but you still need to pick a threshold to use the model; that choice depends on which error is more expensive.</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> a hospital model has AUC 0.92 but must not miss sick patients. What do you change, and what gets worse?</p>
+    <div class="opts"><button data-v="a">Raise the threshold; recall gets worse</button><button data-v="b">Lower the threshold; false positives increase</button><button data-v="c">Nothing, AUC is high enough</button></div>
+    <p class="fb" data-ok="Right. A lower threshold flags more patients: more sick people found (recall up) but more healthy people flagged (FP up, precision down)." data-no="To catch more sick patients you flag more people, so lower the threshold. The price is more false positives."></p>
+  </div>
+</section>
+
+<section id="pr">
+  <span class="stepno">SLIDE · PRECISION-RECALL CURVE</span>
+  <h2>Precision-recall curve and average precision</h2>
+  <p>Same idea as ROC, but the axes are recall (x) and precision (y), again over all thresholds. <b>AP</b> (average precision) summarizes the curve as one number, like AUC does for ROC.</p>
+  <div class="grid2">
+    <div class="box"><h3>Why use it</h3><p class="small">It ignores true negatives. When positives are rare and the big negative group is not what you care about, it shows problems that ROC can hide.</p></div>
+    <div class="box"><h3>How it differs from ROC</h3><p class="small">ROC: random model = the diagonal, AUC 0.5. PR: the random baseline equals the share of positives, so it moves with the data.</p></div>
+  </div>
+  <p class="small muted">The slide lists AP but gives few numbers; scikit-learn provides <code>precision_recall_curve</code> and <code>average_precision_score</code>.</p>
+</section>
+
+<section id="multi">
+  <span class="stepno">SLIDE · MULTICLASS ROC</span>
+  <h2>ROC with more than two classes</h2>
+  <p>ROC needs a positive and a negative class, so multiclass is turned into several binary problems:</p>
+  <div class="grid2">
+    <div class="box"><h3>One-vs-rest (OvR)</h3><p class="small">One curve per class: that class is positive, all others together are negative. 3 classes → 3 curves.</p></div>
+    <div class="box"><h3>One-vs-one (OvO)</h3><p class="small">One curve per pair of classes. n classes → n(n−1)/2 pairs (3 classes → 3 pairs).</p></div>
+  </div>
+</section>
+
+<section id="choose">
+  <span class="stepno">SLIDE · USAGE OF THE MEASURES</span>
+  <h2>Which metric when?</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Situation</th><th>Look at</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Balanced classes</td><td>Accuracy</td><td>Errors of both kinds roughly equal in cost and frequency</td></tr>
+      <tr><td>False positives are costly (e.g. fraud alerts that block real customers)</td><td>Precision</td><td>Of those flagged, make sure most are right</td></tr>
+      <tr><td>False negatives are critical (e.g. medical screening)</td><td>Recall</td><td>Do not miss real cases</td></tr>
+      <tr><td>Imbalanced classes, need balance of both errors</td><td>F1</td><td>Low if either precision or recall is low</td></tr>
+      <tr><td>Imbalanced classes, compare models across thresholds</td><td>ROC AUC (and PR/AP)</td><td>Threshold-free summary</td></tr>
+      <tr><td>Regression</td><td>MAE, RMSE, R²</td><td>MAE for typical error, RMSE if big misses are worse</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Using a metric in GridSearchCV (slide code)</h3>
+  <pre>param_grid = {"penalty": ['l1','l2'], "C": np.logspace(0, 4, 10)}
+GridSearchCV(LogisticRegression(solver='liblinear'), param_grid,
+             scoring='roc_auc', cv=5)</pre>
+  <div class="gotcha">
+    <span class="eyebrow">Slide code fix</span>
+    <p class="small">The slide writes <code>"penalty" = ['l1','l2']</code> with <code>=</code>; in a dict it must be <code>:</code>. Also, an L1 penalty needs <code>solver='liblinear'</code> or <code>'saga'</code> (the default solver fails), and in scikit-learn 1.9 the <code>penalty</code> argument is deprecated (removed in 1.10), so check the docs.</p>
+  </div>
+</section>
+
+<div class="part">Part B · The notebooks</div>
+
+<section id="sonar">
+  <span class="stepno">CLASS NOTEBOOK · SONAR</span>
+  <h2>Mines vs rocks, step by step</h2>
+  <ol class="trail">
+    <li>Load <code>Sonar.csv</code>: 60 sonar readings per object, label M (mine) or R (rock).</li>
+    <li>Split 70/30 with <code>random_state=0</code>: 63 test rows (33 M, 30 R).</li>
+    <li>Random forest + <code>GridSearchCV</code>: 108 candidates × 5 folds = 540 fits.</li>
+    <li>Classification report on the test set, then predicted probabilities with a threshold loop from 0.00 to 1.00.</li>
+    <li>ROC curve and AUC = 0.932; recommendation: a lower threshold (about 0.3) if missing a mine is worse than a false alarm.</li>
+  </ol>
+  <h3>Reading the test result (threshold 0.5)</h3>
+  <div class="scroll"><table class="cmt">
+    <thead><tr><th></th><th>predicted M</th><th>predicted R</th></tr></thead>
+    <tbody>
+      <tr><td>really M (33)</td><td>TP = 27</td><td>FN = 6</td></tr>
+      <tr><td>really R (30)</td><td>FP = 5</td><td>TN = 25</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">These counts are rebuilt from the report (recall M 0.82, precision M 0.84, recall R 0.83) and match its numbers: precision 27/32 = 0.84, recall 27/33 = 0.82, accuracy 52/63 = 0.83. Check them against your own <code>confusion_matrix</code> output.</p>
+  <div class="gotcha">
+    <span class="eyebrow">Bug in the class notebook</span>
+    <p class="small">The grid search with <code>scoring='recall'</code> returns NaN for every candidate (I reproduced this in scikit-learn 1.9.1). Recall needs to know which label is "positive", and with string labels 'M'/'R' it cannot guess. Fix: <code>scoring=make_scorer(recall_score, pos_label='M')</code> (imports from <code>sklearn.metrics</code>), or encode the labels as 0/1.</p>
+  </div>
+  <div class="quiz" data-answer="a">
+    <p><b>Check:</b> at threshold 0.7 the Sonar model has FPR 0.000 and TPR 0.455. Is that a good model for finding mines?</p>
+    <div class="opts"><button data-v="a">No: no false alarms, but it misses more than half the mines</button><button data-v="b">Yes: FPR 0 is perfect</button><button data-v="c">Yes: TPR is above 0.4</button></div>
+    <p class="fb" data-ok="Right. A single metric at one threshold can look nice; you need both TPR and FPR, and you need to ask which error is more costly." data-no="FPR 0 only says there are no false alarms. TPR 0.455 means 55% of mines are missed, which is dangerous for this use."></p>
+  </div>
+</section>
+
+<section id="flowers">
+  <span class="stepno">EXERCISE · ROSES VS CALENDULAS</span>
+  <h2>Flower exercise: hints only</h2>
+  <p>Per your hint ladder, this section gives nudges in words (step 1), not code. Try each yourself first; ask for the next hint if you are stuck.</p>
+  <details><summary>Getting the data in</summary><div>
+    <p class="small">Each image has several colour layers. Think about what a sum over one layer gives you, and what the number of layers per image tells you about whether there is an extra (probably transparency) layer. Check the shape of one image before looping over the folder.</p>
+  </div></details>
+  <details><summary>Building features and labels</summary><div>
+    <p class="small">One row per image, one column per layer sum. When merging with the labels file, ask yourself: is the order of the rows the same on both sides? Merging in a way that keeps the order is the whole point.</p>
+  </div></details>
+  <details><summary>Model and probabilities</summary><div>
+    <p class="small">A random forest with 100 trees. For <code>predict_proba</code>, remember that the columns follow the order of <code>classes_</code>, so look at that before deciding which column is "rose".</p>
+  </div></details>
+  <details><summary>Threshold loop and ROC</summary><div>
+    <p class="small">For each threshold compute TPR and FPR from the counts. If a division has a zero denominator, the exercise asks for <code>np.nan</code> instead of an error. Then compare your curve with the ROC function from scikit-learn.</p>
+  </div></details>
+  <details><summary>Sensitivity vs specificity and precision-recall</summary><div>
+    <p class="small">Plot both against the threshold and find where they cross. Then draw the precision-recall curve and ask which of the two plots changes more if roses become much rarer than calendulas.</p>
+  </div></details>
+</section>
+
+<section id="oral">
+  <span class="stepno">ORAL EXAM PREP</span>
+  <h2>Questions to say out loud</h2>
+  <div class="box"><h3>1. Explain MAE, MSE and RMSE with a small example.</h3><p class="small">Errors 1, 0, −2: MAE 1.00, MSE 1.67, RMSE 1.29. MAE is the average miss; MSE and RMSE punish big misses more; RMSE is in the target's unit.</p></div>
+  <div class="box"><h3>2. What does R² tell you?</h3><p class="small">How much of the variation in the target the model explains, compared with always predicting the mean. 1 is perfect, 0 is no better than the mean.</p></div>
+  <div class="box"><h3>3. Draw a confusion matrix and name the four cells.</h3><p class="small">Rows real, columns predicted: TP, FN / FP, TN. FP is a false alarm, FN is a miss.</p></div>
+  <div class="box"><h3>4. What is the accuracy paradox?</h3><p class="small">With 95 healthy and 5 sick, a model that says "healthy" for everyone has 0.95 accuracy and finds nobody.</p></div>
+  <div class="box"><h3>5. Define precision, recall and F1, and compute them for TP 4, FP 2, FN 1.</h3><p class="small">Precision 4/6 = 0.667, recall 4/5 = 0.80, F1 = 0.727, the harmonic mean.</p></div>
+  <div class="box"><h3>6. Why F1 as a harmonic mean, not an average?</h3><p class="small">It stays low if either precision or recall is low, so a model cannot get a good F1 by being strong on only one.</p></div>
+  <div class="box"><h3>7. What does the threshold do?</h3><p class="small">It turns probabilities into classes. Lower: more positives predicted, recall up, precision down. Higher: the opposite.</p></div>
+  <div class="box"><h3>8. What are the axes of a ROC curve, and how do you read it?</h3><p class="small">TPR (y) against FPR (x) over all thresholds. Top-left is perfect; the diagonal is random.</p></div>
+  <div class="box"><h3>9. What is AUC and what is its limit?</h3><p class="small">The area under the ROC curve: the chance that a random positive scores higher than a random negative. It is threshold-free, but you still must choose a threshold for real use.</p></div>
+  <div class="box"><h3>10. AUC 0.92, hospital cannot miss a sick patient. What do you do?</h3><p class="small">Lower the threshold to raise recall; false positives increase and precision falls. Accept that cost because misses are worse.</p></div>
+  <div class="box"><h3>11. When prefer the precision-recall curve over ROC?</h3><p class="small">With rare positives, when the true negatives should not dominate the picture.</p></div>
+  <div class="box"><h3>12. How do you do ROC with 3 classes?</h3><p class="small">One-vs-rest: one curve per class against all others. One-vs-one: one curve per pair of classes, n(n−1)/2 pairs.</p></div>
+  <div class="box"><h3>13. Fraud detection vs cancer screening: which metric each?</h3><p class="small">Fraud blocking real customers is costly, so precision matters. Missing a cancer is critical, so recall matters.</p></div>
+  <div class="box"><h3>14. Why did the Sonar grid search return NaN?</h3><p class="small">scoring='recall' needs a positive label, and with string labels M/R it has none. Use make_scorer with pos_label='M' or encode to 0/1.</p></div>
+</section>
+
+<footer>Numbers computed by hand and checked with Python; Sonar figures from the class notebook <span class="mono">4 - ML Model Performance Evaluation.ipynb</span> (70/30 split, <code>random_state=0</code>, scikit-learn 1.9).</footer>
+</div>
+
+<script>
+// Quizzes
+document.querySelectorAll('.quiz').forEach(q=>{const fb=q.querySelector('.fb');
+  q.querySelectorAll('button[data-v]').forEach(b=>b.addEventListener('click',()=>{
+    q.querySelectorAll('button[data-v]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
+    const ok=b.dataset.v===q.dataset.answer;fb.textContent=ok?fb.dataset.ok:fb.dataset.no;fb.className='fb '+(ok?'ok':'no');}));});
+
+// Threshold explorer: ten patients (score, 1 = sick)
+const P=[[.95,1],[.85,1],[.80,0],[.70,1],[.60,1],[.55,0],[.40,1],[.30,0],[.20,0],[.10,0]];
+const pos=P.filter(x=>x[1]===1).length, neg=P.length-pos;
+function counts(t){let tp=0,fp=0,fn=0,tn=0;P.forEach(([s,l])=>{const pr=s>=t?1:0;if(pr&&l)tp++;else if(pr&&!l)fp++;else if(!pr&&l)fn++;else tn++;});return{tp,fp,fn,tn};}
+const pt=document.getElementById('patients');
+pt.innerHTML='<tbody><tr><th>score</th>'+P.map(x=>'<td data-s="'+x[0]+'">'+x[0].toFixed(2)+'</td>').join('')+'</tr><tr><th>truth</th>'+P.map(x=>'<td>'+(x[1]?'S':'H')+'</td>').join('')+'</tr><tr><th>predicted</th>'+P.map(()=>'<td class="pp"></td>').join('')+'</tr></tbody>';
+const cut=document.getElementById('cut'),cuto=document.getElementById('cuto');
+const cmx=document.getElementById('cmx'),mets=document.getElementById('mets');
+const svg=document.getElementById('rocsvg');
+// ROC points over every distinct score (plus the ends)
+const ths=[...new Set(P.map(x=>x[0]))].sort((a,b)=>b-a);
+const pts=[[0,0]].concat(ths.map(t=>{const c=counts(t);return[c.fp/neg,c.tp/pos];}));
+let auc=0;for(let i=1;i<pts.length;i++){auc+=(pts[i][0]-pts[i-1][0])*(pts[i][1]+pts[i-1][1])/2;}
+document.getElementById('rocnote').textContent='AUC of this toy model (trapezoid rule over its ROC points) = '+auc.toFixed(2)+'.';
+const X=x=>30+x*210, Y=y=>230-y*210;
+function fmt(v){return isNaN(v)?'n/a':v.toFixed(3);}
+function update(){
+  const t=+cut.value;cuto.textContent=t.toFixed(2);
+  const c=counts(t);
+  document.querySelectorAll('#patients tr:nth-child(1) td').forEach((td,i)=>{const pr=P[i][0]>=t;document.querySelectorAll('#patients .pp')[i].textContent=pr?'S':'H';document.querySelectorAll('#patients .pp')[i].style.fontWeight='700';});
+  cmx.innerHTML='<tr><th></th><th>pred S</th><th>pred H</th></tr><tr><td>really S (5)</td><td>TP = '+c.tp+'</td><td>FN = '+c.fn+'</td></tr><tr><td>really H (5)</td><td>FP = '+c.fp+'</td><td>TN = '+c.tn+'</td></tr>';
+  const prec=c.tp/(c.tp+c.fp),rec=c.tp/(c.tp+c.fn),f1=2*prec*rec/(prec+rec),acc=(c.tp+c.tn)/P.length,fpr=c.fp/neg;
+  mets.innerHTML='Accuracy <b>'+fmt(acc)+'</b><br>Precision <b>'+fmt(prec)+'</b><br>Recall (TPR) <b>'+fmt(rec)+'</b><br>F1 <b>'+fmt(f1)+'</b><br>FPR <b>'+fmt(fpr)+'</b>';
+  let g='<line x1="30" y1="230" x2="240" y2="20" stroke="#888" stroke-dasharray="4 4"/><rect x="30" y="20" width="210" height="210" fill="none" stroke="#16191e"/>';
+  g+='<polyline fill="none" stroke="#649fd3" stroke-width="3" points="'+pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')+'"/>';
+  g+='<circle cx="'+X(fpr)+'" cy="'+Y(rec)+'" r="6" fill="#c0392b" stroke="#16191e"/>';
+  g+='<text x="135" y="252" font-size="10" text-anchor="middle">FPR</text><text x="10" y="125" font-size="10" transform="rotate(-90 10 125)" text-anchor="middle">TPR</text>';
+  svg.innerHTML=g;
+}
+cut.addEventListener('input',update);update();
+</script>
+
+</html>

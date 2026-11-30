@@ -45,7 +45,7 @@ Running: notebooks use the local `.venv/` (Python 3.11, scikit-learn 1.9). No bu
 ## Map: for X, read Y
 
 - Where I am right now → `NOTES-FOR-CLAUDE.md` (status; the Claude app reads it too).
-- Before explaining a topic → that lesson's `study-guide.html` (only lessons 2 and 3 have one; online: lesson 2 https://claude.ai/artifact/PaTwcFG3ZJMr52F8Z7cE7c, lesson 3 https://claude.ai/artifact/HFLSjNiGuV2ULiEEsFxkMP). Reuse its examples and numbers. They are ~30 KB each: read only the section you need.
+- Before explaining a topic → that lesson's `study-guide.html` (lessons 2, 3 and 5 have one; online: lesson 2 https://claude.ai/artifact/PaTwcFG3ZJMr52F8Z7cE7c, lesson 3 https://claude.ai/artifact/HFLSjNiGuV2ULiEEsFxkMP, lesson 5 https://claude.ai/artifact/HUNcCGwBAziutR9ixaiKey). Reuse its examples and numbers. They are ~30 KB each: read only the section you need.
 - Before teaching me or reviewing my work → `docs/learner-profile.md` (what I find hard, past mistakes).
 - Checking my exercise results → `docs/teacher-notes/lesson-<n>.md`. Never show these before I've run my own code.
 - Why the docs are laid out this way → `docs/context-budget.md`.

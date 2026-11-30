@@ -114,12 +114,76 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
   <p class="lede">A study guide for <code>2 - Decision Trees &amp; Random Forest (student notebook).ipynb</code>. Part A builds the intuition with small toys that run on your real data. Part B walks the notebook section by section: what to do, hints that get stronger as you open them, and a quick check. Try each task before opening a hint.</p>
   <span class="coords">Palmer Archipelago, Antarctica · 64.8°S 64.1°W · 344 penguins → 334 after dropna · Adelie 146 · Gentoo 120 · Chinstrap 68</span>
   <nav class="toc" aria-label="Contents">
-    <a href="#tree">How a tree decides</a><a href="#gini">Gini</a><a href="#overfit">Overfitting</a><a href="#forest">Random forest</a>
-    <a href="#nb-dt">Notebook: tree</a><a href="#nb-metrics">Metrics</a><a href="#nb-rf">Notebook: forest</a><a href="#ex1">Exercise 1</a><a href="#ex2">Exercise 2</a><a href="#oral">Oral prep</a>
+    <a href="#map">Slide map</a><a href="#terms">Tree terms</a><a href="#tree">How a tree decides</a><a href="#gini">Gini</a><a href="#gini-worked">Gini worked example</a><a href="#overfit">Overfitting</a><a href="#fixes">Fixing the tree</a><a href="#forest">Random forest</a><a href="#rf-slides">Forest from the slides</a>
+    <a href="#nb-dt">Notebook: tree</a><a href="#nb-metrics">Metrics</a><a href="#nb-rf">Notebook: forest</a><a href="#ex1">Exercise 1</a><a href="#ex2">Exercise 2</a><a href="#oral">Oral prep</a><a href="#oral2">More oral questions</a>
   </nav>
 </header>
 
+<section id="map">
+  <span class="stepno">SLIDE MAP</span>
+  <h2>Follow the slides with this guide</h2>
+  <p class="small muted">Lecture 2 slides in lecture order, by title. The right column says where this guide explains them.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Slide title</th><th>Where in this guide</th></tr></thead>
+      <tbody>
+        <tr><td>Lesson Topics (scope: binary classification)</td><td>This map. The penguin and loan data have more than 2 classes or a different target, but the ideas are the same.</td></tr>
+        <tr><td>Tree terminology</td><td>Tree terms</td></tr>
+        <tr><td>Decision trees (goal, build, stop)</td><td>Tree terms, then Idea 1</td></tr>
+        <tr><td>A data example (heart disease: Smoking or Gender?)</td><td>Gini worked example</td></tr>
+        <tr><td>Gini impurity (3 slides: definition, use, split types)</td><td>Idea 2 and Gini worked example</td></tr>
+        <tr><td>Decision trees: advantages and disadvantages</td><td>Fixing the tree</td></tr>
+        <tr><td>Solutions: min_impurity_decrease and max_depth</td><td>Fixing the tree</td></tr>
+        <tr><td>Random Forest (ensemble, why it helps, hyperparameters)</td><td>Idea 4 and Forest from the slides</td></tr>
+        <tr><td>First random forest algorithm · Predictions (picture slides)</td><td>Forest from the slides (these slides are pictures, so I could not read them)</td></tr>
+        <tr><td>The modern random forest in scikit-learn</td><td>Forest from the slides</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <div class="part">Part A · The ideas</div>
+
+<section id="terms">
+  <span class="stepno">SLIDES · TREE TERMINOLOGY AND HOW A TREE IS BUILT</span>
+  <h2>The words, on one small tree</h2>
+  <p>A decision tree looks like an upside-down tree. Here is a tiny one for heart disease (20 patients):</p>
+  <pre>                [ROOT: all 20 rows]                     depth 0
+                  smoker?  (split rule: feature + threshold)
+                 /               \
+        yes: [node]               no: [LEAF]            depth 1
+        age &gt; 50?                  predicts: no disease
+         /        \
+    [LEAF]       [LEAF]                                 depth 2
+    disease      no disease
+
+    Branch  = one path from the root to a leaf
+    Subtree = a node plus everything below it</pre>
+  <div class="grid2">
+    <div class="box"><h3>Root</h3><p class="small">Top node. It holds all the training rows.</p></div>
+    <div class="box"><h3>Node</h3><p class="small">A subset of rows. It holds a split rule: a feature and a threshold.</p></div>
+    <div class="box"><h3>Child nodes</h3><p class="small">What you get when you apply the split rule to the parent.</p></div>
+    <div class="box"><h3>Leaf</h3><p class="small">No further split. It stores the prediction (a class, or a number for regression).</p></div>
+    <div class="box"><h3>Branch and subtree</h3><p class="small">Branch: the path from the root to a leaf. Subtree: a node plus all its descendants.</p></div>
+    <div class="box"><h3>Depth</h3><p class="small">The number of splits from the root to a leaf. The tree above has depth 2.</p></div>
+  </div>
+  <h3>How the tree grows (slide: Decision trees)</h3>
+  <ol class="trail">
+    <li><b>Goal:</b> split the data so the leaves are pure, ideally one class each.</li>
+    <li><b>Build:</b> start at the root, split into children, repeat layer by layer.</li>
+    <li><b>At each node:</b> try candidate features and thresholds and take the best split, the one with the largest impurity reduction (Gini or entropy).</li>
+    <li><b>Stop</b> when the leaf is pure or a rule is hit: maximum depth, minimum samples, or no gain.</li>
+  </ol>
+  <div class="gotcha">
+    <span class="eyebrow">Greedy</span>
+    <p class="small">The tree picks the best split for <i>this</i> node only. It never looks ahead and never goes back to change an earlier split. That is why a tree is fast to build, and also why it can overfit.</p>
+  </div>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> the root splits into two nodes, and one of them splits again into two leaves. What is the depth of the tree?</p>
+    <div class="opts"><button data-v="a">1</button><button data-v="b">2</button><button data-v="c">3</button></div>
+    <p class="fb" data-ok="Right. Depth counts the splits on the longest path from the root to a leaf: root split, then one more split." data-no="Depth is the number of splits from the root to a leaf, not the number of nodes or leaves. Follow the longest path and count its splits."></p>
+  </div>
+</section>
 
 <section id="tree">
   <span class="stepno">IDEA 1 · A TREE IS A GAME OF 20 QUESTIONS</span>
@@ -160,6 +224,54 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
   <p class="small muted">Entropy (<code>criterion="entropy"</code>, used in Exercise 1) measures the same thing with logarithms. It usually picks almost the same splits.</p>
 </section>
 
+<section id="gini-worked">
+  <span class="stepno">SLIDES · A DATA EXAMPLE AND GINI IMPURITY</span>
+  <h2>Which first split wins: Smoking or Gender?</h2>
+  <p>The slide asks this for a heart-disease dataset (target: Heart True/False, features: Smoking and Gender). The slide's own counts are in a picture, so here is the same question with <b>my numbers</b>: 20 patients, 10 with heart disease.</p>
+  <pre>Parent node: 10 disease, 10 healthy   gini = 1 - 0.5² - 0.5² = 0.50
+
+Split on Smoking                      Split on Gender
+ yes (10): 8 disease, 2 healthy        M (10): 6 disease, 4 healthy
+  gini = 1 - 0.8² - 0.2² = 0.32         gini = 1 - 0.6² - 0.4² = 0.48
+ no  (10): 2 disease, 8 healthy        F (10): 4 disease, 6 healthy
+  gini = 0.32                           gini = 0.48
+
+weighted gini = (10/20)×0.32            weighted gini = (10/20)×0.48
+              + (10/20)×0.32 = 0.32                   + (10/20)×0.48 = 0.48
+drop from parent: 0.50 - 0.32 = 0.18    drop from parent: 0.50 - 0.48 = 0.02</pre>
+  <p><b>Smoking wins:</b> its children are purer. With entropy the winner is the same: the drops are 0.278 for Smoking and 0.029 for Gender.</p>
+  <div class="grid2">
+    <div class="box">
+      <h3>Gini in two equal formulas (slide)</h3>
+      <p class="small"><code>1 - Σ p²</code> and <code>Σ p × (1 - p)</code>, where p is the share of each class in the node. For two classes both become <code>2 × p × (1 - p)</code>. A node with one class only has gini 0 (pure). Two classes mixed 50/50 gives 0.5, the maximum.</p>
+    </div>
+    <div class="box">
+      <h3>The three steps (slide)</h3>
+      <p class="small">1. Compute the gini of the parent.<br>2. For each candidate split, compute the gini of the children.<br>3. Combine them into a weighted impurity, weighted by how many rows go to each child. Take the split with the largest drop.</p>
+    </div>
+  </div>
+  <div class="gotcha">
+    <span class="eyebrow">Why "weighted" matters</span>
+    <p class="small">Imagine a split that peels off one single pure patient and leaves 19 rows (9 disease, 10 healthy). The small child has gini 0, but the big one has gini 0.499, so the weighted gini is 0.474 and the drop is only 0.026. A pure child with few rows barely helps, so the weights stop the tree from chasing tiny pure leaves.</p>
+  </div>
+  <h3>Candidate splits by variable type (slide)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Variable</th><th>How candidate splits are made</th></tr></thead>
+      <tbody>
+        <tr><td>Binary</td><td>class == class 1 (one split).</td></tr>
+        <tr><td>Multiclass</td><td>Same as binary, but done for every class (class A vs the rest, and so on).</td></tr>
+        <tr><td>Numeric</td><td>Sort the values and test thresholds between consecutive unique values. Ages 23, 31, 45, 52 give candidates 27, 38 and 48.5. Choose the threshold with the largest impurity reduction.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="quiz" data-answer="a">
+    <p><b>Check:</b> split A has weighted gini 0.32 and split B has 0.48. The parent has 0.50. Which does the tree pick?</p>
+    <div class="opts"><button data-v="a">A, it gives the larger drop (0.18)</button><button data-v="b">B, because 0.48 is closer to the parent</button><button data-v="c">Either, they are equally good</button></div>
+    <p class="fb" data-ok="Right. The tree wants the lowest weighted impurity, which means the largest drop from the parent." data-no="The best split is the one that makes the children purest, so the weighted gini after the split should be as low as possible. A drops 0.18, B only drops 0.02."></p>
+  </div>
+</section>
+
 <section id="overfit">
   <span class="stepno">IDEA 3 · THE WEAKNESS</span>
   <h2>A tree with no limit memorises</h2>
@@ -172,19 +284,83 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
   <p>Almost zero error on data it has seen, a quarter million on data it hasn't. That gap is <b>overfitting</b> (high variance): small changes in the training data produce a very different tree. Lesson 1 had the opposite problem: linear regression <i>underfit</i>.</p>
 </section>
 
+<section id="fixes">
+  <span class="stepno">SLIDES · ADVANTAGES, DISADVANTAGES AND THE FIXES</span>
+  <h2>What a single tree is good and bad at</h2>
+  <div class="grid2">
+    <div class="box">
+      <h3>Advantages (slide)</h3>
+      <p class="small">Intuitive, easy to understand and visualize.<br>Deterministic with the same data and settings.<br>Explainable: you can trace a prediction from the root to a leaf.</p>
+      <p class="small muted">Small extra: when two splits are equally good, scikit-learn breaks the tie at random, so a tree without <code>random_state</code> can change a little between runs.</p>
+    </div>
+    <div class="box">
+      <h3>Disadvantages (slide)</h3>
+      <p class="small">Greedy growth, so it tends to overfit unless you stop or prune.<br>High variance: small changes in the data can give very different trees.</p>
+    </div>
+  </div>
+  <h3>Two hyperparameters from the slides</h3>
+  <div class="grid2">
+    <div class="box">
+      <h3>min_impurity_decrease</h3>
+      <p class="small">A split is only made if it lowers the weighted impurity by at least this value. The slide compares 0.001 and 0.01: the bigger the value, the smaller the tree, because weak splits are refused.</p>
+    </div>
+    <div class="box">
+      <h3>max_depth</h3>
+      <p class="small">Never go deeper than this many splits. The slide compares depth 2 and depth 3. A shallow tree is simpler and less likely to memorize.</p>
+    </div>
+  </div>
+  <p class="small muted">Other brakes: <code>min_samples_leaf</code> and <code>min_samples_split</code> (do not split small nodes), and <code>ccp_alpha</code> (prune an already grown tree). Too much braking makes the tree too simple (underfitting), so you tune these, for example with GridSearchCV from Lesson 3.</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> you change <code>min_impurity_decrease</code> from 0.001 to 0.01. What happens to the tree?</p>
+    <div class="opts"><button data-v="a">It gets bigger, because the rule is stricter</button><button data-v="b">It gets smaller, because weak splits are no longer allowed</button><button data-v="c">Nothing, it only changes the speed</button></div>
+    <p class="fb" data-ok="Right. A higher value means a split must remove more impurity to be allowed, so fewer splits happen." data-no="The value is the minimum impurity drop a split must achieve. A higher minimum refuses more splits, so the tree stays smaller."></p>
+  </div>
+</section>
+
 <section id="forest">
   <span class="stepno">IDEA 4 · THE FIX</span>
   <h2>A random forest: many tree opinions, one vote</h2>
   <p>One deep tree is unreliable. Many deep trees that each make <b>different</b> mistakes, averaged together, are reliable. Two tricks make the trees different:</p>
   <div class="grid2">
     <div class="box"><h3>Bootstrap rows (bagging)</h3><p class="small">Each tree trains on a random sample of rows drawn <i>with replacement</i>. Some penguins appear twice, about a third not at all.</p></div>
-    <div class="box"><h3>Random features per split</h3><p class="small">At every split a tree may only look at a random subset of features. <code>max_features="sqrt"</code> with 8 features → 2 or 3 candidates per split. This stops every tree from using culmen_length first.</p></div>
+    <div class="box"><h3>Random features per split</h3><p class="small">At every split a tree may only look at a random subset of features. <code>max_features="sqrt"</code> with 8 features → 2 candidates per split (scikit-learn takes the integer part of √8 = 2.83). This stops every tree from using culmen_length first.</p></div>
   </div>
   <p>Classification: the trees <b>vote</b>, majority wins. Regression: the predictions are <b>averaged</b>. On Melbourne, a forest drops test MAE from $251,689 to $190,415 and lifts R² from 0.55 to 0.72.</p>
   <div class="box">
     <h3>Does adding more trees help? (your penguin data)</h3>
     <svg id="errsvg" viewBox="0 0 640 230" width="100%" role="img" aria-label="Test error versus number of trees"></svg>
     <p class="small muted">Test error for <code>n_estimators</code> 1 → 39, <code>random_state=101</code>. It falls fast, then flattens. More trees never hurt accuracy, they only cost time. This is the plot your <code>for n in range(1, 40)</code> loop should produce.</p>
+  </div>
+</section>
+
+<section id="rf-slides">
+  <span class="stepno">SLIDES · RANDOM FOREST</span>
+  <h2>The modern random forest, step by step</h2>
+  <p>A random forest is an ensemble: many decision trees. Averaging many trees that are not all alike lowers the variance, so it overfits less than one tree. It has the same hyperparameters as a tree plus a few key ones: <code>n_estimators</code> (number of trees) and <code>max_features</code> (number of features considered at each split).</p>
+  <ol class="trail">
+    <li><b>Many trees:</b> train <code>n_estimators</code> decision trees.</li>
+    <li><b>Bootstrap samples (bagging):</b> each tree sees a sample of the training rows drawn with replacement.</li>
+    <li><b>Random features per split:</b> at each node the tree looks at a random subset of features (<code>max_features</code>) and takes the best split among them by Gini, entropy or MSE.</li>
+    <li><b>Combine:</b> classification takes a majority vote, regression averages.</li>
+  </ol>
+  <div class="grid2">
+    <div class="box">
+      <h3>Bootstrap with 5 rows</h3>
+      <pre>rows:        A B C D E
+tree 1 gets: B B D A E     (C is missing, B twice)
+tree 2 gets: C E E A C     (B and D are missing)</pre>
+      <p class="small">Each tree is trained on a different sample, so the trees differ. With many rows, about 63% of the distinct rows end up in a tree's sample and about 37% are left out. Those left-out rows can be used as a free test set (<code>oob_score=True</code> in scikit-learn).</p>
+    </div>
+    <div class="box">
+      <h3>Default for max_features</h3>
+      <p class="small">Classification: <code>sqrt(number of features)</code>, rounded down. 8 features give 2 candidates per split, the 64 pixels of the digits give 8. Regression: often all features, so set it explicitly if you want randomness there.</p>
+    </div>
+  </div>
+  <p class="small muted">The slides "First random forest algorithm" (3 slides) and "Predictions" are pictures without text, so I could not read them. If you can describe what the pictures show, I can add it here.</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> a classification forest on 64 features uses <code>max_features="sqrt"</code>. How many features does each split look at?</p>
+    <div class="opts"><button data-v="a">64, all of them</button><button data-v="b">8</button><button data-v="c">32, half of them</button></div>
+    <p class="fb" data-ok="Right. sqrt(64) = 8, a random 8 at every split. That randomness keeps the trees from all choosing the same strong feature first." data-no="max_features=sqrt means the square root of the number of features: sqrt(64) = 8 candidates, chosen at random at every split."></p>
   </div>
 </section>
 
@@ -299,6 +475,18 @@ for col in data.select_dtypes(exclude="number").columns:
     <li>Precision vs recall: which matters more for a bank rejecting loans?</li>
     <li>What is feature importance (MDI), and one limitation of it?</li>
   </ol>
+</section>
+
+<section id="oral2">
+  <span class="stepno">ORAL EXAM PREP · FROM THE SLIDES</span>
+  <h2>More questions to say out loud</h2>
+  <div class="box"><h3>9. Explain root, node, leaf, branch and depth with one small tree.</h3><p class="small">Root: top node with all rows. Node: a subset with a split rule (feature plus threshold). Leaf: no further split, stores the prediction. Branch: a path from the root to a leaf. Depth: number of splits from the root to a leaf.</p></div>
+  <div class="box"><h3>10. What does "greedy" mean for a decision tree?</h3><p class="small">At each node it takes the best split for that node only, never looking ahead or undoing earlier splits. It is fast but can overfit.</p></div>
+  <div class="box"><h3>11. Walk through choosing between two splits with Gini.</h3><p class="small">Compute the gini of the parent. For each split compute the children's gini and take the weighted average (weighted by number of rows). Pick the split with the largest drop from the parent.</p></div>
+  <div class="box"><h3>12. How does a tree find the split for a numeric feature?</h3><p class="small">It sorts the values, tests thresholds between consecutive unique values, and keeps the threshold with the largest impurity reduction.</p></div>
+  <div class="box"><h3>13. Give two advantages and two disadvantages of a single tree.</h3><p class="small">Advantages: easy to read and visualize, and you can trace a prediction from root to leaf. Disadvantages: greedy growth overfits unless stopped or pruned, and small data changes can give very different trees (high variance).</p></div>
+  <div class="box"><h3>14. What do min_impurity_decrease and max_depth do?</h3><p class="small">min_impurity_decrease refuses splits that remove too little impurity. max_depth limits the number of splits from root to leaf. Both make the tree smaller and reduce overfitting.</p></div>
+  <div class="box"><h3>15. Describe the modern random forest in four steps.</h3><p class="small">Train many trees. Give each a bootstrap sample (rows drawn with replacement). At each split look at only a random subset of features (sqrt of the number of features for classification). Combine by vote (classification) or average (regression).</p></div>
 </section>
 
 <footer>Numbers computed from the CSVs in your <span class="mono">2 - Decision Trees - Random Forests/datasets</span> folder with scikit-learn 1.9.1 and pandas 3.0.6, the same versions as your .venv.</footer>

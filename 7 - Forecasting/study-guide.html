@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecasting with Prophet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#16191e; --ink-soft:#3d444d;
+  --paper:#f4f4f2; --surface:#f7f8f5; --accent:#b0c9e2; --paper-strong:#649fd3;
+  --accent-coral:#e28568; --accent-apricot:#ecaa4f; --accent-rose:#d983ae;
+  --positive:#2e7d4f; --negative:#c0392b; --white:#ffffff;
+  --border-hard:2px solid var(--ink);
+  --shadow:7px 7px 0 var(--ink); --shadow-sm:5px 5px 0 var(--ink);
+  --font:Manrope,"Avenir Next","Segoe UI Variable","Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html{overflow-x:hidden}
+*{border-radius:0!important;box-sizing:border-box}
+body{color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(22,25,30,0.14) 1.5px,transparent 1.5px);background-size:22px 22px;
+  padding-inline:24px;padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:28px}
+.wrap>*{min-width:0}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.85rem,3.5vw,3rem);line-height:1;letter-spacing:-.03em;max-width:18ch}
+h2{display:inline-block;justify-self:start;font-size:1.25rem;padding:.45rem .8rem;background:var(--paper-strong);color:var(--ink)}
+section:nth-of-type(4n+2) h2{background:var(--accent-coral)}
+section:nth-of-type(4n+3) h2{background:var(--accent-apricot)}
+section:nth-of-type(4n) h2{background:var(--accent-rose)}
+h3{font-size:1rem}
+p{margin:0}
+code,.mono{font-family:var(--mono);font-size:.84em;overflow-wrap:anywhere}
+code{background:var(--white);border:1px solid var(--ink);padding:0 4px}
+.eyebrow,.stepno,.part{font-size:.8rem;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft)}
+header,section{background:var(--surface);border:var(--border-hard);box-shadow:var(--shadow);padding:24px;display:grid;gap:16px}
+.lede{color:var(--ink-soft);max-width:64ch}
+.coords{font-family:var(--mono);font-size:.76rem;color:var(--ink-soft)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:.85rem;font-weight:700;color:var(--ink);text-decoration:none;background:var(--white);border:var(--border-hard);padding:4px 10px;transition:transform .18s ease,background-color .18s ease}
+nav.toc a:hover{background:var(--accent);transform:translateY(-1px)}
+.part{padding-block:8px 0;font-size:.9rem;color:var(--ink)}
+.task{background:var(--accent);border:var(--border-hard);padding:12px 16px}
+.task b{font-weight:800}
+details{border:var(--border-hard);background:var(--white)}
+details summary{cursor:pointer;padding:10px 14px;font-weight:700;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+ ";font-weight:800}
+details[open] summary::before{content:"– "}
+details[open] summary{border-bottom:var(--border-hard)}
+details>div{padding:12px 14px 14px;display:grid;gap:10px}
+summary:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible,td:focus-visible{outline:3px solid var(--paper-strong);outline-offset:2px}
+pre{background:var(--white);border:var(--border-hard);padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.5;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.grid2>*{min-width:0}
+.box{background:var(--white);border:var(--border-hard);padding:14px;display:grid;gap:10px;min-width:0}
+.box>*{min-width:0}
+.muted{color:var(--ink-soft)} .small{font-size:.9rem}
+button{font-family:var(--font);font-size:.9rem;font-weight:700;border:var(--border-hard);background:var(--accent);color:var(--ink);padding:6px 12px;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .18s ease,background-color .18s ease}
+button:hover{transform:translateY(-1px)}
+button:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper-strong)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;padding-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-family:var(--mono);font-size:.8rem;font-variant-numeric:tabular-nums;background:var(--white)}
+th,td{border:1px solid var(--ink);padding:6px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink);font-weight:700;background:var(--surface)}
+.gotcha{border:var(--border-hard);border-left:8px solid var(--negative);padding:12px 14px;background:var(--white);display:grid;gap:6px}
+.gotcha .eyebrow{color:var(--negative)}
+.quiz{display:grid;gap:10px}
+.quiz .opts{display:flex;flex-wrap:wrap;gap:12px;padding-bottom:6px}
+.fb{font-size:.92rem;min-height:1.4em;font-weight:600}
+.fb.ok{color:var(--positive)} .fb.no{color:var(--negative)}
+.slider{display:grid;grid-template-columns:170px 1fr 80px;gap:10px;align-items:center;font-family:var(--mono);font-size:.78rem}
+.slider>*{min-width:0}
+.slider output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.verdict{font-size:1.1rem;font-weight:800}
+.hbars{display:grid;gap:6px}
+.hbar{display:grid;grid-template-columns:180px 1fr 64px;gap:8px;align-items:center;font-family:var(--mono);font-size:.76rem}
+.hbar>*{min-width:0}
+.hbar .t{height:14px;background:var(--surface);border:1px solid var(--ink);position:relative}
+.hbar .f{position:absolute;inset:0 auto 0 0;background:var(--paper-strong)}
+.hbar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.hbar .f.bad{background:var(--negative)}
+.cm td{text-align:center;min-width:52px;cursor:pointer}
+.cm td.tp{font-weight:700;color:var(--positive)}
+.cm td.fp{color:var(--negative);font-weight:700}
+.cm td.fn{color:var(--negative);font-weight:700}
+.cm td.tn{font-weight:700;color:var(--positive)}
+.cm td.sel{background:var(--accent)}
+ol.trail{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.pipe-row{display:flex;align-items:center;flex-wrap:wrap;gap:0}
+.pipe-step{background:var(--white);border:var(--border-hard);padding:8px 14px;font-family:var(--mono);font-size:.78rem;font-weight:700}
+.pipe-arrow{font-size:1.2rem;padding:0 6px;color:var(--ink-soft)}
+footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
+@media (max-width:720px){header,section{box-shadow:var(--shadow-sm);padding:16px}body{padding-inline:12px}}
+@media (max-width:560px){.slider{grid-template-columns:1fr 70px}.slider label{grid-column:1/-1}.hbar{grid-template-columns:120px 1fr 52px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.cmt td,.cmt th{text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="eyebrow">Machine Learning &amp; Forecasting · Lesson 7</span>
+  <h1>Forecasting with Prophet</h1>
+  <p class="lede">Revision guide that follows the Lecture 7 slides in order. Part A builds the Prophet model one block at a time, with two small interactive toys. Part B walks the Peyton Manning class notebook and gives hints (no solutions) for the R-programming exercise.</p>
+  <span class="coords">Peyton Manning Wikipedia views · 2007-12-10 to 2016-01-20 · 2,905 rows, 59 missing dates · test = last 2 years (727 days) · exercise: R page views, 2,863 rows</span>
+  <nav class="toc" aria-label="Contents">
+    <a href="#map">Slide map</a>
+    <a href="#why">Why forecasting?</a>
+    <a href="#prophet">Prophet</a>
+    <a href="#zoom">What do you see?</a>
+    <a href="#equation">The equation</a>
+    <a href="#trend">Trend</a>
+    <a href="#season">Seasonality</a>
+    <a href="#holidays">Holidays</a>
+    <a href="#error">Error</a>
+    <a href="#blocks">Which block helped?</a>
+    <a href="#split">Split by time</a>
+    <a href="#metrics">Metrics</a>
+    <a href="#cv">Rolling CV</a>
+    <a href="#tune">Tuning</a>
+    <a href="#recipe">Recipe</a>
+    <a href="#notebook">Notebook</a>
+    <a href="#exercise">Exercise: R</a>
+    <a href="#oral">Oral prep</a>
+  </nav>
+</header>
+
+<section id="map">
+  <span class="stepno">SLIDE MAP</span>
+  <h2>Follow the slides with this guide</h2>
+  <p class="small muted">Lecture 7 slides in lecture order. The right column says where this guide explains them.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Slide</th><th>Where in this guide</th></tr></thead>
+    <tbody>
+      <tr><td>Today · By the end you can</td><td>this page</td></tr>
+      <tr><td>1 Why forecasting? · Forecasting is everywhere · ML vs forecasting · Why is it hard?</td><td>Why forecasting?</td></tr>
+      <tr><td>2 Prophet in one slide · Our running example · Zoom in: what do you see?</td><td>Prophet, What do you see?</td></tr>
+      <tr><td>3 One equation, four blocks</td><td>The equation</td></tr>
+      <tr><td>Step 1: trend · Two kinds of trend</td><td>Trend</td></tr>
+      <tr><td>Step 2: seasonality</td><td>Seasonality</td></tr>
+      <tr><td>Step 3: holidays and events · Holidays in code</td><td>Holidays</td></tr>
+      <tr><td>Step 4: error</td><td>Error</td></tr>
+      <tr><td>Build it one block at a time · Which block helped most?</td><td>Which block helped?</td></tr>
+      <tr><td>Additive or multiplicative?</td><td>The equation (toy)</td></tr>
+      <tr><td>4 Evaluation · Two questions · Step 1: split by time</td><td>Split by time</td></tr>
+      <tr><td>Step 2: measure the error · Step 3: look, don't just count</td><td>Metrics</td></tr>
+      <tr><td>Step 4: rolling cross validation · Further ahead, bigger error · One split can be lucky</td><td>Rolling CV</td></tr>
+      <tr><td>Tune the trend flexibility</td><td>Tuning</td></tr>
+      <tr><td>Recap: the forecasting recipe · Exercise</td><td>Recipe, Exercise: R</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Several slide pictures cannot be read in the PDF text, and a few lines are cut off. I flag them below instead of guessing.</p>
+</section>
+
+<div class="part">Part A · The model, block by block</div>
+
+<section id="why">
+  <span class="stepno">SLIDES · WHY FORECASTING?</span>
+  <h2>Forecasting vs classic machine learning</h2>
+  <p>Forecasting is the same question everywhere: <b>what comes next?</b> (sales, customers, warehouse stock, server load, and also anomaly detection: a value far from the forecast is suspicious.)</p>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Classic ML</th><th>Forecasting</th></tr></thead>
+    <tbody>
+      <tr><td>Input</td><td>features x1…xM of a row</td><td>the past values of y itself</td></tr>
+      <tr><td>Target</td><td>y of new rows</td><td>y at t &gt; 0 (the future)</td></tr>
+      <tr><td>Key idea</td><td>rows are independent</td><td>the target is also the input; time order matters</td></tr>
+    </tbody>
+  </table></div>
+<pre>ML:           [x1 x2 x3 ... xM] -> y            (new rows)
+Forecasting:  y(t ≤ 0) known  ---------> y(t > 0) = ?
+                          now (t = 0)</pre>
+  <h3>Why is it hard? (slide)</h3>
+  <div class="grid2">
+    <div class="box"><h3>Hard to automate</h3><p class="small">Classic models are hard to set up and tune.</p></div>
+    <div class="box"><h3>Complex theory</h3><p class="small">The math behind classic models is hard to grasp.</p></div>
+    <div class="box"><h3>Few experts</h3><p class="small">People with strong forecasting skills are rare.</p></div>
+  </div>
+  <p class="small">Result on the slide: companies need more forecasts than they can produce. That is the gap Prophet targets.</p>
+</section>
+
+<section id="prophet">
+  <span class="stepno">SLIDES · PROPHET</span>
+  <h2>What Prophet is, in one slide</h2>
+  <ul class="small" style="margin:0;padding-left:1.2em">
+    <li>Open-source library by Facebook (Meta), 2017. Goal: analysts can make good forecasts without being forecasting experts.</li>
+    <li>Good at <b>strong seasonality</b> (daily, weekly, yearly cycles), <b>known events</b> (holidays, launches, big games) and <b>growth with limits</b> (trends that level off, such as saturation).</li>
+    <li>Trade-off (slide): an expert with classic models can be more accurate, but needs much more time.</li>
+  </ul>
+  <h3>Input format</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>ds</th><th>y</th></tr></thead>
+    <tbody><tr><td>2007-12-10</td><td>9.590761</td></tr><tr><td>2007-12-11</td><td>8.519590</td></tr><tr><td>2007-12-12</td><td>8.183677</td></tr></tbody>
+  </table></div>
+  <p class="small">Exactly two columns: <code>ds</code> (the date) and <code>y</code> (the number). Here <code>y</code> is the <b>log</b> of the daily views; the table above is from the class notebook output.</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> Prophet needs which column names?</p>
+    <div class="opts"><button data-v="a">date and value</button><button data-v="b">ds and y</button><button data-v="c">x and y</button></div>
+    <p class="fb" data-ok="Right: ds for the date, y for the value." data-no="Prophet looks for the two columns named ds (date) and y (value)."></p>
+  </div>
+</section>
+
+<section id="zoom">
+  <span class="stepno">SLIDE · ZOOM IN</span>
+  <h2>Explore first: what do you see?</h2>
+  <div class="grid2">
+    <div class="box"><h3>Weekly rhythm</h3><p class="small">Class notebook, Jan–Feb 2014 averages (log views): Monday 10.05, Tuesday 9.25, Wednesday 9.03, Thursday 8.97, Friday 8.92, Saturday 8.86, Sunday 9.50. Weekdays fall away from Monday, and Sunday (game day) lifts again.</p></div>
+    <div class="box"><h3>Event spikes</h3><p class="small">The playoff games show as jumps above the normal level.</p></div>
+    <div class="box"><h3>One huge peak</h3><p class="small">The Super Bowl (2 Feb 2014 in the zoomed window).</p></div>
+  </div>
+  <p class="small">The slide's point: each pattern you see becomes one building block of the model. That is why exploring comes before modelling.</p>
+  <p class="small muted">Slide detail: it says "Sundays are higher", while the components slide later says "Monday is highest, after Sunday games". Your own notebook numbers above show Monday highest, Sunday second. Both statements are partly true; use the numbers.</p>
+</section>
+
+<section id="equation">
+  <span class="stepno">SLIDE · ONE EQUATION, FOUR BLOCKS</span>
+  <h2>y(t) = g(t) + s(t) + h(t) + ε</h2>
+  <div class="grid2">
+    <div class="box"><h3>g: trend</h3><p class="small">The slow direction of the series.</p></div>
+    <div class="box"><h3>s: seasonality</h3><p class="small">Repeating cycles (week, year).</p></div>
+    <div class="box"><h3>h: holidays</h3><p class="small">Known events whose date moves, effect stays similar.</p></div>
+    <div class="box"><h3>ε: error</h3><p class="small">Whatever the three blocks do not explain.</p></div>
+  </div>
+  <p class="small"><b>Additive</b> means the blocks are simply added, so each can be read on its own (this is what <code>plot_components</code> shows).</p>
+  <h3>Toy: build a series from the blocks</h3>
+  <p class="small">Set a block to 0 to switch it off. Weekly peak is on day 6 (Sunday). The holiday spike hits the day itself and the day after, like <code>upper_window=1</code>.</p>
+  <div class="slider"><label for="tr">Trend slope</label><input id="tr" type="range" min="0" max="0.3" step="0.01" value="0.10"><output id="tro"></output></div>
+  <div class="slider"><label for="wk">Weekly swing</label><input id="wk" type="range" min="0" max="0.5" step="0.01" value="0.20"><output id="wko"></output></div>
+  <div class="slider"><label for="hl">Holiday spike</label><input id="hl" type="range" min="0" max="0.6" step="0.01" value="0.30"><output id="hlo"></output></div>
+  <div class="slider"><label for="nz">Noise ε</label><input id="nz" type="range" min="0" max="1" step="0.05" value="0.20"><output id="nzo"></output></div>
+  <div class="btns"><button id="modeBtn" aria-pressed="false">Mode: additive</button></div>
+  <svg id="decsvg" viewBox="0 0 560 220" width="100%" style="max-width:720px;background:#fff;border:2px solid #16191e" role="img" aria-label="Series built from trend, weekly seasonality, holidays and noise"></svg>
+  <p class="small muted" id="decnote"></p>
+  <p class="small"><b>Additive vs multiplicative (slide):</b> if the swing grows with the level, use <code>seasonality_mode='multiplicative'</code>. Press the mode button with a strong trend: in additive mode the weekly swing stays the same size, in multiplicative mode it grows with the trend.</p>
+  <div class="quiz" data-answer="c">
+    <p><b>Check:</b> sales double over five years and the December peak also doubles. Which mode?</p>
+    <div class="opts"><button data-v="a">additive</button><button data-v="b">neither</button><button data-v="c">multiplicative</button></div>
+    <p class="fb" data-ok="Right. The seasonal swing grows with the level, so it is multiplicative." data-no="A constant swing is additive. A swing that grows with the level is multiplicative."></p>
+  </div>
+</section>
+
+<section id="trend">
+  <span class="stepno">SLIDES · STEP 1 TREND</span>
+  <h2>Trend: a line whose slope can change</h2>
+  <p>Prophet finds <b>changepoints</b>, dates where the slope changes. Between them the trend is a straight line.</p>
+<pre>  value
+    |            ___----  <- slope flattens after a changepoint
+    |        _--'
+    |    _--'    <- slope changes here (changepoint)
+    |__--'
+    +------------------------> time</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Kind</th><th>How</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td><b>Piecewise linear</b> (default)</td><td>Slope changes at changepoints</td><td>Growth with no obvious limit</td></tr>
+      <tr><td><b>Saturating</b> <code>growth='logistic'</code></td><td>Growth slows toward a <b>cap</b> (market saturation)</td><td>A natural ceiling exists. The slide pictures this; you also have to give the model a cap column.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">The cap column for logistic growth is not on the slide text I could read; it comes from Prophet's own documentation, so check it if the instructor asks.</p>
+</section>
+
+<section id="season">
+  <span class="stepno">SLIDES · STEP 2 SEASONALITY</span>
+  <h2>Seasonality: patterns that repeat</h2>
+  <div class="grid2">
+    <div class="box"><h3>Weekly</h3><p class="small">Slide plot: Monday is highest, after Sunday games.</p></div>
+    <div class="box"><h3>Yearly</h3><p class="small">Peaks in the NFL season (autumn to early February).</p></div>
+    <div class="box"><h3>Daily?</h3><p class="small">Only for data with several values per day. Peyton Manning has one value per day, so <code>daily_seasonality=False</code>.</p></div>
+  </div>
+  <p class="small">The three switches are <code>yearly_seasonality</code>, <code>weekly_seasonality</code> and <code>daily_seasonality</code>.</p>
+</section>
+
+<section id="holidays">
+  <span class="stepno">SLIDES · STEP 3 HOLIDAYS AND EVENTS</span>
+  <h2>Holidays: events with moving dates</h2>
+  <p>The date moves each year (the Super Bowl is never the same day), but the effect stays similar. A smooth seasonal curve cannot catch such a spike, so you give Prophet the dates.</p>
+  <pre>superbowls = pd.DataFrame({
+  'holiday': 'superbowl',
+  'ds': pd.to_datetime(['2010-02-07', '2014-02-02', '2016-02-07']),
+  'lower_window': 0,
+  'upper_window': 1,
+})
+model4 = Prophet(holidays=holidays, yearly_seasonality=True,
+                 weekly_seasonality=True, daily_seasonality=False)</pre>
+  <div class="grid2">
+    <div class="box"><h3>lower_window / upper_window</h3><p class="small">How many days before and after the date the effect is spread. 0 and 1: the day itself and the day after.</p></div>
+    <div class="box"><h3>Country holidays</h3><p class="small">Slide: <code>model.add_country_holidays(country_name='US')</code> adds a country's public holidays. Call it before fitting. The exercise uses this.</p></div>
+  </div>
+  <p class="small muted">The slide's code is cut off at the line ends; the lines above follow the class notebook, where the same dates appear.</p>
+</section>
+
+<section id="error">
+  <span class="stepno">SLIDES · STEP 4 ERROR</span>
+  <h2>Error: what is left over</h2>
+  <p>ε(t) = data − model. If a pattern is left in the error, the model missed something (an unmodelled season or event). Error that looks like random noise around 0 is the goal.</p>
+  <div class="quiz" data-answer="a">
+    <p><b>Check:</b> the residuals show a spike every December. What does it mean?</p>
+    <div class="opts"><button data-v="a">The model misses something repeating in December</button><button data-v="b">The model is perfect</button><button data-v="c">The data is wrong</button></div>
+    <p class="fb" data-ok="Right. A repeating pattern in the residuals is a missed block, for example a holiday or season." data-no="Residuals should look like noise. A repeating spike means there is structure the model did not capture."></p>
+  </div>
+</section>
+
+<section id="blocks">
+  <span class="stepno">SLIDES · BUILD IT BLOCK BY BLOCK · WHICH HELPED MOST?</span>
+  <h2>Test MAE after each block</h2>
+  <div class="hbars">
+    <div class="hbar"><span>1 Trend only</span><div class="t"><div class="f bad" style="width:81%"></div></div><span>0.81</span></div>
+    <div class="hbar"><span>2 + Yearly</span><div class="t"><div class="f" style="width:54%"></div></div><span>0.54</span></div>
+    <div class="hbar"><span>3 + Weekly</span><div class="t"><div class="f" style="width:56%"></div></div><span>0.56</span></div>
+    <div class="hbar"><span>4 + Holidays</span><div class="t"><div class="f" style="width:51%"></div></div><span>0.51</span></div>
+  </div>
+  <p class="small">Numbers are from your class notebook (MAE 0.8118, 0.5421, 0.5634, 0.5053; RMSE 0.971, 0.667, 0.676, 0.609). The slides show 0.81, 0.54, <b>0.55</b>, 0.50: the same story, but the slide's model 3 and model 4 values are about 0.01 lower than the notebook's. Use the notebook for exact numbers.</p>
+  <div class="grid2">
+    <div class="box"><h3>Yearly: biggest gain</h3><p class="small">0.81 → 0.54, a drop of about a third.</p></div>
+    <div class="box"><h3>Weekly: no gain</h3><p class="small">0.54 → about 0.56. Slightly <i>worse</i> on this test set.</p></div>
+    <div class="box"><h3>Holidays: catch the spikes</h3><p class="small">About 0.56 → 0.51 (slide: 0.55 → 0.50).</p></div>
+  </div>
+  <p class="small"><b>Slide message: more components is not always better, check each step.</b> The notebook offers possible reasons for the weekly result: its pattern may not carry over to the test period, it is small next to the yearly effect, or slight overfitting. These are hypotheses, not proof.</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> weekly seasonality was added and test MAE went from 0.54 to 0.56. Should you remove it?</p>
+    <div class="opts"><button data-v="a">Yes, always remove what raises the error</button><button data-v="b">Not automatically: check with cross-validation, because one test split can mislead</button><button data-v="c">No, more components is always better</button></div>
+    <p class="fb" data-ok="Right. One split is one sample. Cross-validation (and domain knowledge: games are on weekends) give a more reliable verdict." data-no="One split is a weak basis for a decision either way. Confirm with rolling cross-validation and use domain knowledge."></p>
+  </div>
+</section>
+
+<section id="split">
+  <span class="stepno">SLIDES · EVALUATION · STEP 1</span>
+  <h2>Two questions, and split by time</h2>
+  <div class="grid2">
+    <div class="box"><h3>On training data</h3><p class="small">Does the model make sense? Logical components, no overfitting, no patterns left in the residuals.</p></div>
+    <div class="box"><h3>On test data</h3><p class="small">Can it predict the future? Metrics and plots on data the model has never seen.</p></div>
+  </div>
+<pre>split by time (correct):   |==== train: the past ====|== test: the future ==|
+random split (wrong):      |T T Te T T Te T T Te T Te T T T Te T T Te T|   mixed
+                           future rows sit inside the training data</pre>
+  <p><b>Never shuffle.</b> A random split puts days after the test day into training, so the model has seen the future. That is <b>data leakage</b> (Lesson 6). The class notebook uses the last 2 years as test: train 2007-12-10 to 2014-01-20 (2,178 days), test 2014-01-21 to 2016-01-20 (727 days).</p>
+  <div class="quiz" data-answer="a">
+    <p><b>Check:</b> why is a random 80/20 split wrong for a time series?</p>
+    <div class="opts"><button data-v="a">Training contains days from after the test days: the future leaks in</button><button data-v="b">It makes the test set too small</button><button data-v="c">Prophet cannot read shuffled dates</button></div>
+    <p class="fb" data-ok="Right. And neighbouring days are very similar, so test days look almost identical to training days: an unrealistically good score." data-no="The problem is leakage: the model learns from the days around each test day, which a real forecast never has."></p>
+  </div>
+</section>
+
+<section id="metrics">
+  <span class="stepno">SLIDES · STEP 2 AND STEP 3</span>
+  <h2>Measure the error, then look at it</h2>
+  <p>Tiny example (actual vs forecast): 100→110, 200→180, 10→20.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>metric</th><th>value</th><th>reading</th></tr></thead>
+    <tbody>
+      <tr><td><b>MAE</b></td><td>13.33</td><td>average miss, same unit as y</td></tr>
+      <tr><td><b>RMSE</b></td><td>14.14</td><td>punishes big misses more</td></tr>
+      <tr><td><b>MAPE</b></td><td>40%</td><td>average of miss ÷ actual; easy to explain, but the small actual (10 → 20) alone counts 100%</td></tr>
+    </tbody>
+  </table></div>
+  <div class="gotcha">
+    <span class="eyebrow">Slide warning: MAPE near 0 and on log data</span>
+    <p class="small">Near 0 the division blows up (see the 10 → 20 row). On log data the percentage is of a log number: y = 8.0 vs 8.5 is a 6% error, but in real views that is e⁸ ≈ 2,981 vs e<sup>8.5</sup> ≈ 4,915, which is 65% too high. Peyton's CV MAPE of about 0.066 looks tiny for this reason, so do not read it as "6.6% off in views".</p>
+  </div>
+  <h3>Look, don't just count (slide)</h3>
+  <ul class="small" style="margin:0;padding-left:1.2em">
+    <li>Plot forecast vs actual on the test period: is the shape followed?</li>
+    <li>Residuals: centred on 0, no pattern?</li>
+    <li>The uncertainty interval (<code>yhat_lower</code>, <code>yhat_upper</code>): does it cover most actual points?</li>
+  </ul>
+  <p class="small muted">The residual panel on that slide is partly cut off in the PDF.</p>
+</section>
+
+<section id="cv">
+  <span class="stepno">SLIDES · STEP 4 ROLLING CROSS VALIDATION</span>
+  <h2>Rolling-origin cross-validation</h2>
+  <p>Ordinary K-fold shuffles rows, which is not allowed here. Instead Prophet moves a <b>cutoff</b> forward: train on everything before the cutoff, forecast (and score) the next <b>horizon</b>, then move the cutoff by <b>period</b> and repeat.</p>
+<pre>fold 1  |= initial =====|-- horizon --|
+fold 2  |= initial ========|-- horizon --|
+fold 3  |= initial ===========|-- horizon --|
+         train grows with each fold; always forecast the future</pre>
+  <div class="grid2">
+    <div class="box"><h3>initial</h3><p class="small">Length of the first training period.</p></div>
+    <div class="box"><h3>period</h3><p class="small">Spacing between cutoffs.</p></div>
+    <div class="box"><h3>horizon</h3><p class="small">How far ahead you forecast and score.</p></div>
+  </div>
+  <h3>Toy: how many folds?</h3>
+  <p class="small">Prophet starts from the last possible cutoff (end − horizon) and steps back by <code>period</code> while the cutoff is still at least <code>initial</code> days after the start. Defaults below are the class notebook: 2,963 days of data, <code>initial='1460 days'</code>, <code>period='180 days'</code>, <code>horizon='365 days'</code>.</p>
+  <div class="slider"><label for="cvspan">Days of data</label><input id="cvspan" type="range" min="1000" max="4000" step="1" value="2963"><output id="cvspano"></output></div>
+  <div class="slider"><label for="cvinit">initial (days)</label><input id="cvinit" type="range" min="365" max="2500" step="5" value="1460"><output id="cvinito"></output></div>
+  <div class="slider"><label for="cvper">period (days)</label><input id="cvper" type="range" min="30" max="720" step="10" value="180"><output id="cvpero"></output></div>
+  <div class="slider"><label for="cvhor">horizon (days)</label><input id="cvhor" type="range" min="30" max="730" step="5" value="365"><output id="cvhoro"></output></div>
+  <div id="cvbars" class="hbars"></div>
+  <p class="verdict" id="cvcount"></p>
+  <p class="small muted">The notebook printed "0/7" for its cross-validation, which matches the 7 folds this toy gives with the default values.</p>
+  <h3>Further ahead, bigger error (slide)</h3>
+  <p class="small">The cross-validated MAE curve rises with days ahead: far-away forecasts are less certain. Season also matters (the error depends on whether the horizon crosses the NFL season). Report the error for the horizon you actually need.</p>
+  <h3>One split can be lucky (slide)</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>MAE</th><th>Model 3 (no holidays)</th><th>Model 4 (+ holidays)</th></tr></thead>
+    <tbody>
+      <tr><td>One test split (notebook)</td><td>0.563</td><td>0.505</td></tr>
+      <tr><td>Cross-validation (notebook)</td><td>0.553</td><td>0.545</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">On the single split holidays look clearly better (gap 0.058). In CV the gap almost disappears (0.008). <b>Report the CV estimate, not the luckiest split.</b></p>
+  <div class="quiz" data-answer="c">
+    <p><b>Check:</b> what does <code>horizon='365 days'</code> mean in cross_validation?</p>
+    <div class="opts"><button data-v="a">The training period is 365 days</button><button data-v="b">Cutoffs are 365 days apart</button><button data-v="c">Each fold forecasts and scores the 365 days after its cutoff</button></div>
+    <p class="fb" data-ok="Right. initial is the first training length, period is the spacing of cutoffs, horizon is how far ahead you score." data-no="Horizon is how far ahead each fold forecasts. The first training length is initial and the cutoff spacing is period."></p>
+  </div>
+</section>
+
+<section id="tune">
+  <span class="stepno">SLIDE · TUNE THE TREND FLEXIBILITY</span>
+  <h2>changepoint_prior_scale</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>0.001</th><th>0.05 (default)</th><th>0.5</th></tr></thead>
+    <tbody><tr><td>too stiff: underfits, misses real trend bends</td><td>the default</td><td>too flexible: follows noise, overfits</td></tr></tbody>
+  </table></div>
+  <p class="small"><code>Prophet(changepoint_prior_scale=0.05)</code>. The slide's rule: <b>tune with cross-validation on the training data, never on the test set</b>. If you pick the value that looks best on the test set, the test set helped choose the model and is no longer an honest exam (the same leakage idea as Lesson 6).</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> a higher changepoint_prior_scale makes the trend…</p>
+    <div class="opts"><button data-v="a">stiffer</button><button data-v="b">more flexible</button><button data-v="c">logistic</button></div>
+    <p class="fb" data-ok="Right. A higher value lets the trend bend more, with a risk of overfitting. A lower value makes it stiffer." data-no="Higher = more flexible (bends more, may overfit); lower = stiffer."></p>
+  </div>
+</section>
+
+<section id="recipe">
+  <span class="stepno">SLIDE · RECAP</span>
+  <h2>The forecasting recipe</h2>
+  <div class="pipe-row">
+    <span class="pipe-step">1 Explore</span><span class="pipe-arrow">→</span>
+    <span class="pipe-step">2 Split by time</span><span class="pipe-arrow">→</span>
+    <span class="pipe-step">3 Build block by block</span><span class="pipe-arrow">→</span>
+    <span class="pipe-step">4 Cross-validate</span><span class="pipe-arrow">→</span>
+    <span class="pipe-step">5 Tune and forecast</span>
+  </div>
+  <p class="small">The slide asks you to explain each step to your neighbour in one sentence. Try it out loud, then check against the oral questions below.</p>
+</section>
+
+<div class="part">Part B · The notebooks</div>
+
+<section id="notebook">
+  <span class="stepno">CLASS NOTEBOOK · PEYTON MANNING</span>
+  <h2>What the notebook does, in order</h2>
+  <ol class="trail">
+    <li>Load the CSV, convert <code>ds</code> to datetime, check gaps: 2,905 rows, 0 missing values, 59 missing dates.</li>
+    <li>Zoom into Jan–Feb 2014 to see the weekly pattern and Super Bowl XLVIII (2 Feb 2014).</li>
+    <li>Time split: last 2 years as test (cutoff 2014-01-20).</li>
+    <li>Define <code>playoff</code> and <code>superbowl</code> holidays, <code>lower_window=0</code>, <code>upper_window=1</code>.</li>
+    <li>Models 1 to 4, each fit on <code>train</code>, predicted on <code>test[['ds']]</code>, scored with MAE and RMSE.</li>
+    <li>Cross-validation of model 3 and model 4 (<code>initial='1460 days'</code>, <code>period='180 days'</code>, <code>horizon='365 days'</code>), then a split-vs-CV comparison.</li>
+  </ol>
+  <div class="gotcha">
+    <span class="eyebrow">Things to know about the notebook</span>
+    <p class="small">1) The cross-validation models (<code>model3_full</code>, <code>model4_full</code>) are fit on the <b>whole</b> dataset <code>df</code>, test years included. <code>cross_validation</code> refits internally at each cutoff, so the scores are still forecasts on unseen future data, but in your exercise you are told to run CV on the training set only, which keeps the test year fully untouched. 2) The 59 missing dates are not a problem for Prophet, because it fits a curve through time and does not need evenly spaced rows. 3) <code>performance_metrics</code> returns a table over horizons, and the notebook averages its columns with <code>.mean()</code>; the exercise asks for <code>rolling_window=1</code>, which gives one overall number instead.</p>
+  </div>
+</section>
+
+<section id="exercise">
+  <span class="stepno">EXERCISE · R PROGRAMMING PAGE VIEWS</span>
+  <h2>Exercise: hints only</h2>
+  <p>Per your hint ladder this section gives nudges in words, never code or results. Try each step first; ask for the next hint if stuck. The notebook already contains its own reference values, so I do not repeat them here.</p>
+  <details><summary>Explore: is the series complete? What does the trend look like?</summary><div>
+    <p class="small">The date gaps: compare the number of rows with the number of days in the date range. Then recall why Prophet does not care about gaps (it models time as a continuous curve). For the trend, look at the mean of <code>y</code> per year: is the growth constant, and what would a straight line through 2008-2014 predict for 2015?</p>
+  </div></details>
+  <details><summary>Detrending for seasonality</summary><div>
+    <p class="small">You subtract a rolling mean so that only the repeating part is left. Think about why a 30-day window can remove a weekly pattern's slow drift but would also eat a yearly pattern: the window must be longer than the cycle you want to keep.</p>
+  </div></details>
+  <details><summary>Split, helpers, models 1 to 4</summary><div>
+    <p class="small">Cutoff = last date minus one year, no shuffling. The helper <code>evaluate</code> returns three numbers from three sklearn functions; <code>plot_forecast</code> draws train, test, <code>yhat</code> and the interval. For model 4, the holidays call must come before <code>fit</code>. Compare each model with the previous one, as the class notebook did, and compare the pattern with Peyton Manning: which block helped there, and does it help here?</p>
+  </div></details>
+  <details><summary>MAPE of about 3.5%: fair picture?</summary><div>
+    <p class="small">Look at the scale of <code>y</code>. Use the MAPE warning in the Metrics section above.</p>
+  </div></details>
+  <details><summary>Cross-validation and tuning</summary><div>
+    <p class="small">Run CV on the model fitted on <code>train</code>. Count the cutoffs yourself with the toy above (use the number of days in your training set), then check against what Prophet reports. For tuning, loop over the four values, build the same model each time with only <code>changepoint_prior_scale</code> changed, and store the CV scores. Pick by CV, then evaluate on the test set once. Ask yourself why a stiffer trend could suit a series whose growth flattens.</p>
+  </div></details>
+  <details><summary>Forecasting the future</summary><div>
+    <p class="small">Refit on all the data, then <code>make_future_dataframe(periods=180)</code> and the model's <code>plot</code>. The question about leakage: is the test set still being used to <i>judge</i> anything at that point?</p>
+  </div></details>
+</section>
+
+<section id="oral">
+  <span class="stepno">ORAL EXAM PREP</span>
+  <h2>Questions to say out loud</h2>
+  <div class="box"><h3>1. How does forecasting differ from classic ML?</h3><p class="small">Classic ML predicts y from features of each row. In forecasting the target is also the input: past y predicts future y, and time order matters.</p></div>
+  <div class="box"><h3>2. Why was Prophet built, and what are its strengths?</h3><p class="small">So analysts can make good forecasts without being experts. Strong seasonality, known events and growth with limits. An expert with classic models may be more accurate but needs much more time.</p></div>
+  <div class="box"><h3>3. Write the Prophet equation and explain each term.</h3><p class="small">y = g + s + h + ε: trend, seasonality, holidays/events, error. Additive, so each block can be read on its own.</p></div>
+  <div class="box"><h3>4. Name the two kinds of trend.</h3><p class="small">Piecewise linear with changepoints (default), and saturating growth with a cap (<code>growth='logistic'</code>).</p></div>
+  <div class="box"><h3>5. Which seasonalities exist and when is daily useless?</h3><p class="small">Weekly, yearly, daily. Daily needs several values per day.</p></div>
+  <div class="box"><h3>6. Why give Prophet holidays when it has yearly seasonality?</h3><p class="small">The date moves each year (Super Bowl), so a smooth yearly curve cannot catch the spike. The effect stays similar, so a holiday block can.</p></div>
+  <div class="box"><h3>7. What do lower_window and upper_window do?</h3><p class="small">Spread the holiday effect over days before and after the date. 0 and 1 means the day itself and the day after.</p></div>
+  <div class="box"><h3>8. When additive, when multiplicative?</h3><p class="small">Additive when the swing is constant, multiplicative when the swing grows with the level.</p></div>
+  <div class="box"><h3>9. What did adding each block do to the test MAE, and what is the lesson?</h3><p class="small">0.81 trend only, 0.54 with yearly, about 0.56 with weekly, about 0.51 with holidays. More components is not always better, check each step.</p></div>
+  <div class="box"><h3>10. Why split by time and not randomly?</h3><p class="small">A random split lets training see days after the test days: leakage, and an unrealistically good score.</p></div>
+  <div class="box"><h3>11. What are MAE, RMSE and MAPE, and a danger of MAPE?</h3><p class="small">Average miss, big-miss-heavy miss, percent miss. MAPE explodes near 0 and is misleading on log data.</p></div>
+  <div class="box"><h3>12. Explain rolling-origin cross-validation with initial, period and horizon.</h3><p class="small">Train up to a cutoff, forecast the next horizon, score, move the cutoff by period, repeat. Training always comes before the scored data.</p></div>
+  <div class="box"><h3>13. Why report the CV estimate and not the single test split?</h3><p class="small">One split can be lucky: in class, holidays looked clearly best on one split (0.50 vs 0.55) but almost equal in CV (0.55 vs 0.54).</p></div>
+  <div class="box"><h3>14. What does changepoint_prior_scale control, and how do you tune it?</h3><p class="small">Trend flexibility: low is stiff, high bends a lot. Tune by cross-validation on the training data, never on the test set.</p></div>
+  <div class="box"><h3>15. Why does the error grow with the forecast horizon?</h3><p class="small">The further ahead, the more can change and the less recent data helps. Season also affects it.</p></div>
+</section>
+
+<footer>Numbers from your class notebook <span class="mono">7 - Forecasting/Forecasting.ipynb</span> (Prophet, Peyton Manning log views) and the Lecture 7 slides; small examples computed by hand.</footer>
+</div>
+
+<script>
+// Quizzes
+document.querySelectorAll('.quiz').forEach(q=>{const fb=q.querySelector('.fb');
+  q.querySelectorAll('button[data-v]').forEach(b=>b.addEventListener('click',()=>{
+    q.querySelectorAll('button[data-v]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
+    const ok=b.dataset.v===q.dataset.answer;fb.textContent=ok?fb.dataset.ok:fb.dataset.no;fb.className='fb '+(ok?'ok':'no');}));});
+
+// Toy 1: build a series from the blocks
+const N=84;
+function rnd(i){const x=Math.sin(i*12.9898+78.233)*43758.5453;return x-Math.floor(x);}
+const tr=document.getElementById('tr'),wk=document.getElementById('wk'),hl=document.getElementById('hl'),nz=document.getElementById('nz');
+const modeBtn=document.getElementById('modeBtn'),dec=document.getElementById('decsvg');
+let mult=false;
+function series(slope,wAmp,hAmp,nAmp,isMult){
+  const out=[];
+  for(let t=0;t<N;t++){
+    const g=10+slope*t*10/3;               // level rises from 10
+    const w=Math.cos(2*Math.PI*(t%7-6)/7); // weekly shape, peak on day 6
+    const hday=(t===30||t===31||t===60||t===61)?(t%30===0?1:0.6):0;
+    const e=(rnd(t)-0.5)*2*nAmp;
+    const y=isMult? g*(1+wAmp*w+hAmp*hday)+e : g+10*wAmp*w+10*hAmp*hday+e;
+    out.push({t,g,y});
+  }
+  return out;
+}
+function drawDec(){
+  const s=+tr.value,w=+wk.value,h=+hl.value,n=+nz.value;
+  document.getElementById('tro').textContent=s.toFixed(2);
+  document.getElementById('wko').textContent=w.toFixed(2);
+  document.getElementById('hlo').textContent=h.toFixed(2);
+  document.getElementById('nzo').textContent=n.toFixed(2);
+  const d=series(s,w,h,n,mult);
+  const lo=Math.min(...d.map(p=>Math.min(p.y,p.g)))-1,hi=Math.max(...d.map(p=>Math.max(p.y,p.g)))+1;
+  const X=t=>20+t*(520/(N-1)),Y=v=>200-(v-lo)/(hi-lo)*180;
+  let g='<rect x="20" y="20" width="520" height="180" fill="none" stroke="#16191e"/>';
+  g+='<polyline fill="none" stroke="#888" stroke-dasharray="5 4" stroke-width="2" points="'+d.map(p=>X(p.t)+','+Y(p.g)).join(' ')+'"/>';
+  g+='<polyline fill="none" stroke="#649fd3" stroke-width="2.5" points="'+d.map(p=>X(p.t)+','+Y(p.y)).join(' ')+'"/>';
+  g+='<text x="24" y="215" font-size="10">dashed = trend g(t) · blue = y(t) · 12 weeks</text>';
+  dec.innerHTML=g;
+  const early=d.slice(0,7).map(p=>p.y),late=d.slice(N-7).map(p=>p.y);
+  const sw=a=>(Math.max(...a)-Math.min(...a));
+  document.getElementById('decnote').textContent='Swing within week 1: '+sw(early).toFixed(2)+' · within the last week: '+sw(late).toFixed(2)+' (mode: '+(mult?'multiplicative':'additive')+').';
+}
+modeBtn.addEventListener('click',()=>{mult=!mult;modeBtn.textContent='Mode: '+(mult?'multiplicative':'additive');modeBtn.setAttribute('aria-pressed',mult?'true':'false');drawDec();});
+[tr,wk,hl,nz].forEach(e=>e.addEventListener('input',drawDec));drawDec();
+
+// Toy 2: how many cross-validation folds?
+function cvCutoffs(span,init,per,hor){const c=[];let x=span-hor;while(x>=init){c.push(x);x-=per;}return c;}
+const ids=['cvspan','cvinit','cvper','cvhor'].map(i=>document.getElementById(i));
+function drawCv(){
+  const [span,init,per,hor]=ids.map(e=>+e.value);
+  ids.forEach(e=>document.getElementById(e.id+'o').textContent=e.value);
+  const cs=cvCutoffs(span,init,per,hor).reverse();
+  const box=document.getElementById('cvbars');
+  box.innerHTML=cs.map((c,i)=>{
+    const a=(c/span*100).toFixed(1),b=(Math.min(hor,span-c)/span*100).toFixed(1);
+    return '<div class="hbar" style="grid-template-columns:70px 1fr 90px"><span>fold '+(i+1)+'</span><div class="t"><div class="f" style="width:'+a+'%"></div><div class="f bad" style="left:'+a+'%;width:'+b+'%"></div></div><span>cutoff '+c+'</span></div>';
+  }).join('');
+  document.getElementById('cvcount').textContent=cs.length+(cs.length===1?' fold':' folds')+' (blue = train, red = horizon that is scored)';
+}
+ids.forEach(e=>e.addEventListener('input',drawCv));drawCv();
+</script>
+</body>
+</html>

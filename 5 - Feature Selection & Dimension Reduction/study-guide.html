@@ -96,17 +96,49 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
   <p class="lede">Comprehensive revision guide and oral-exam prep for Lesson 5. We solve one fundamental problem: <b>too many features</b>. You can either select the original features that matter (Boruta) or synthesize fewer, denser new features (PCA).</p>
   <span class="coords">Digits Dataset · 1,797 samples · 64 pixel features (0–16 scale) · 10 balanced digit classes · Boruta confirmed 50 / rejected 14 · PCA 95% threshold = 40 PCs</span>
   <nav class="toc" aria-label="Contents">
+    <a href="#map">Slide map</a>
     <a href="#why">Why reduce?</a>
+    <a href="#variance">Noise &amp; variance</a>
     <a href="#families">4 Feature Families</a>
+    <a href="#methods">Methods in detail</a>
     <a href="#boruta">How Boruta Works</a>
+    <a href="#threshold">Boruta threshold</a>
     <a href="#borutashap">BorutaShap &amp; SHAP</a>
+    <a href="#shap">SHAP step by step</a>
     <a href="#pca">How PCA Works</a>
+    <a href="#pcadetail">PCA in detail</a>
     <a href="#scaling">Role of Scaling</a>
     <a href="#exercise">Exercise Results</a>
     <a href="#comparison">Boruta vs PCA</a>
+    <a href="#recap">Which method when</a>
     <a href="#oral">Oral Exam Drill</a>
+    <a href="#oral2">More oral questions</a>
   </nav>
 </header>
+
+<section id="map">
+  <span class="stepno">SLIDE MAP</span>
+  <h2>Follow the slides with this guide</h2>
+  <p class="small muted">Slides are listed by title, in lecture order. The right column says which section of this guide explains them.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Slide title</th><th>Where in this guide</th></tr></thead>
+      <tbody>
+        <tr><td>Today · Why feature selection? · Too many features: what goes wrong</td><td>Concept 1, then Noise &amp; variance</td></tr>
+        <tr><td>Four families · Filter · Wrapper · Embedded (LASSO, tree importance) · Hybrid · Quick check</td><td>Concept 2, then Methods in detail</td></tr>
+        <tr><td>Boruta: the idea · Steps 1 to 4 · Z score · Quick check: shadow features</td><td>Concept 3, then Boruta threshold</td></tr>
+        <tr><td>Python implementation of Boruta</td><td>Boruta threshold (the hits idea in code form)</td></tr>
+        <tr><td>BorutaShap · SHAP and Shapley values · SHAP: one prediction explained</td><td>Concept 4, then SHAP step by step</td></tr>
+        <tr><td>(Optional) Shapley by hand · BorutaShap algorithm · Undecided features</td><td>SHAP step by step and Boruta threshold</td></tr>
+        <tr><td>BorutaShap code · Try it yourself · Quick check: BorutaShap</td><td>SHAP step by step</td></tr>
+        <tr><td>Why reduce dimensions? · Three reasons · PCA does not select features</td><td>Concept 5 and PCA in detail</td></tr>
+        <tr><td>Many features: hard to see · Variance explained · Creating principal components · What is a principal component?</td><td>PCA in detail</td></tr>
+        <tr><td>About PCA · How many components? · 30 features in one picture · (Optional) PCA step by step · PCA in sklearn · Quick check</td><td>PCA in detail and Concept 6 (scaling)</td></tr>
+        <tr><td>Recap: which method when?</td><td>Which method when</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
 
 <div class="part">Part A · The Core Theory</div>
 
@@ -131,6 +163,36 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
   <div class="gotcha">
     <span class="eyebrow">The Packing Analogy</span>
     <p class="small">Packing for a weekend trip: you pack only the clothes you will actually wear, not your entire wardrobe.</p>
+  </div>
+</section>
+
+<section id="variance">
+  <span class="stepno">CONCEPT 1B · SLIDE: TOO MANY FEATURES, WHAT GOES WRONG</span>
+  <h2>Why noise columns cause overfitting</h2>
+  <p><b>Variance</b> has two meanings in this lecture. Here it means how much the model changes when you train it on a different sample of the data. Later, in PCA, it means how spread out the data is. Do not mix them up.</p>
+  <p>Picture 10 customers (rows) and 52 columns: the target, 2 real features and 50 noise columns filled with coin flips.</p>
+  <pre>             target  real_1  real_2  noise_17  noise_31  ... noise_50
+customer 1     1       .       .       1         1              0
+customer 2     0       .       .       0         0              1
+customer 3     0       .       .       0         0              1
+customer 4     1       .       .       1         1              0
+...
+customer 10    1       .       .       1         0              1
+
+A row is one customer. A column is one feature.</pre>
+  <div class="grid2">
+    <div class="box">
+      <h3>Why a noise column can match by luck</h3>
+      <p class="small">One noise column matches the target on 9 or 10 of 10 rows with chance about 1 in 93. You have 50 noise columns, so the chance that at least one does is about 4 in 10. Short columns (few rows) are easy to match. With 10,000 rows it would almost never happen.</p>
+    </div>
+    <div class="box">
+      <h3>Why this is high variance</h3>
+      <p class="small">Train on sample A and noise_17 looks perfect, so the model uses it. Train on sample B and noise_31 looks perfect instead. The two models disagree on the same new customer, only because of luck in their training data.</p>
+    </div>
+  </div>
+  <div class="gotcha">
+    <span class="eyebrow">What the slide chart shows</span>
+    <p class="small">5 useful features plus more and more noise features: training accuracy climbs to 100% (the model memorizes the lucky matches) while test accuracy drops (the luck is gone on new data). Feature selection removes the noise columns, so there is nowhere left to hide.</p>
   </div>
 </section>
 
@@ -172,6 +234,53 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
   </div>
 </section>
 
+<section id="methods">
+  <span class="stepno">CONCEPT 2B · SLIDES: FILTER, WRAPPER, EMBEDDED, HYBRID</span>
+  <h2>The four families in detail</h2>
+  <div class="grid2">
+    <div class="box">
+      <h3>Filter: three common scores</h3>
+      <p class="small"><b>Correlation:</b> drop features with a weak link to the target, or features that almost copy another one.<br><b>Information gain:</b> how much a feature reduces the uncertainty about the target. Low score, less useful.<br><b>Chi-squared test:</b> for categorical data. Is the feature independent of the target? If yes, drop it.</p>
+    </div>
+    <div class="box">
+      <h3>Wrapper: three search strategies</h3>
+      <p class="small"><b>Forward selection:</b> start with no features, add the one that improves the model most, repeat.<br><b>Backward elimination:</b> start with all features, remove the one whose removal helps most, repeat.<br><b>RFE:</b> fit the model, drop the least important features (by coefficient or importance), repeat.<br>Slide example: forward selection on the diabetes data (10 features). After 5 steps, extra features add almost nothing.</p>
+    </div>
+  </div>
+  <div class="box">
+    <h3>Embedded: LASSO</h3>
+    <p class="small">Linear regression gives each feature a weight. LASSO makes every weight cost something: <code>total cost = prediction error + penalty × (sum of |weights|)</code>. A feature has to earn its weight. Made-up numbers with penalty = 10:</p>
+    <table>
+      <thead><tr><th>Feature</th><th>Error it removes</th><th>Cost of keeping it</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>bmi</td><td>80</td><td>5</td><td>kept</td></tr>
+        <tr><td>noise_17 (lucky match)</td><td>2</td><td>5</td><td>weight becomes exactly 0, dropped</td></tr>
+      </tbody>
+    </table>
+    <p class="small">Small penalty: most features stay. Growing penalty: features drop out one by one, weakest first. On the diabetes data, bmi, s5 and bp survive the longest. Too large a penalty also cuts real features, so the model underfits. You choose the penalty (alpha) with cross-validation, as with GridSearchCV in Lesson 3. Scale the features first so the penalty treats them fairly.</p>
+  </div>
+  <div class="grid2">
+    <div class="box">
+      <h3>Embedded: tree-based importance</h3>
+      <p class="small">A decision tree splits on the features that reduce impurity the most. A feature's importance is its total impurity reduction over all splits (and all trees of a forest). On the diabetes data, s5 and bmi do most of the work.</p>
+    </div>
+    <div class="box">
+      <h3>Hybrid: Boruta and genetic algorithms</h3>
+      <p class="small">Boruta wraps a random forest and tests every feature against shuffled shadow copies. A genetic algorithm evolves a population of feature subsets: keep the fittest, combine and mutate them, repeat. On the slide, the average CV R² rises with every generation.</p>
+    </div>
+  </div>
+  <p class="small muted"><b>Slide quick check answers:</b> A (drop by correlation with the target) is filter. B (LASSO, keep non-zero coefficients) is embedded. C (forward selection with logistic regression) is wrapper.</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Quick Check:</b> You raise the LASSO penalty a lot. What happens?</p>
+    <div class="opts">
+      <button onclick="checkQuiz(this, 'a')">A. More features stay in the model.</button>
+      <button onclick="checkQuiz(this, 'b')">B. More weights become 0, and too much penalty also removes real features.</button>
+      <button onclick="checkQuiz(this, 'c')">C. Nothing changes, the penalty only affects speed.</button>
+    </div>
+    <div class="fb"></div>
+  </div>
+</section>
+
 <section id="boruta">
   <span class="stepno">CONCEPT 3 · STATISTICAL FEATURE SELECTION</span>
   <h2>Boruta: Shuffled Noise Sets the Bar</h2>
@@ -199,6 +308,44 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
   </div>
 </section>
 
+<section id="threshold">
+  <span class="stepno">CONCEPT 3B · SLIDES: Z SCORE, STEP 4, UNDECIDED FEATURES</span>
+  <h2>Boruta: how the threshold is set</h2>
+  <p>The random forest is only the judge. It scores every column, real and shadow. The threshold is the <b>highest shadow score in that round</b>. It is not a number you choose. Made-up scores for one round:</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Real column</th><th>Z</th><th>Shadow column</th><th>Z</th></tr></thead>
+      <tbody>
+        <tr><td>bmi</td><td>9.1</td><td>shadow_bmi</td><td>1.2</td></tr>
+        <tr><td>bp</td><td>6.4</td><td>shadow_bp</td><td>2.0</td></tr>
+        <tr><td>s5</td><td>8.3</td><td><b>shadow_s5</b></td><td><b>2.4 (the bar)</b></td></tr>
+        <tr><td>sex</td><td>1.9</td><td>shadow_sex</td><td>0.8</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">bmi, bp and s5 beat 2.4, so each gets a hit. sex (1.9) does not.</p>
+  <div class="grid2">
+    <div class="box">
+      <h3>Why the maximum and not the mean</h3>
+      <p class="small">The mean of the shadows here is 1.6. Then sex (1.9) would count as a hit, although pure noise reached 2.0 and 2.4 by luck. The maximum asks the fairer question: can this feature beat the luckiest noise?</p>
+    </div>
+    <div class="box">
+      <h3>Why many rounds</h3>
+      <p class="small">Shuffles are random, so the best shadow changes every round. Boruta repeats with new shadows and counts hits per feature. A binomial test then asks whether the hit count is clearly above or clearly below a 50/50 coin.</p>
+    </div>
+  </div>
+  <p class="small"><b>Verdicts:</b> confirmed (many hits), rejected (few hits, removed from later rounds), tentative (cannot tell yet). Slide example, 40 rounds on the diabetes data: 5 confirmed, 4 rejected, s3 still tentative. For tentative features, either run more rounds (increase n_trials) or use TentativeRoughFix, which compares each tentative feature's median importance with the median importance of the best shadow.</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Quick Check:</b> Why is the bar the maximum shadow score, not the average?</p>
+    <div class="opts">
+      <button onclick="checkQuiz(this, 'a')">A. The maximum is faster to compute.</button>
+      <button onclick="checkQuiz(this, 'b')">B. With many noise columns, some score high by luck, so a real feature must beat the luckiest one.</button>
+      <button onclick="checkQuiz(this, 'c')">C. The average is always zero for shadows.</button>
+    </div>
+    <div class="fb"></div>
+  </div>
+</section>
+
 <section id="borutashap">
   <span class="stepno">CONCEPT 4 · BORUTASHAP &amp; SHAPLEY VALUES</span>
   <h2>BorutaShap: Cooperative Game Theory</h2>
@@ -216,6 +363,61 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
   <div class="gotcha">
     <span class="eyebrow">Why BorutaShap?</span>
     <p class="small">Original Boruta's Gini importance is biased towards high-cardinality features and correlated groups. SHAP values provide consistent, unbiased global feature importance with faster convergence.</p>
+  </div>
+</section>
+
+<section id="shap">
+  <span class="stepno">CONCEPT 4B · SLIDES: SHAP, ONE PREDICTION EXPLAINED, SHAPLEY BY HAND</span>
+  <h2>SHAP step by step</h2>
+  <p>SHAP only changes how a column's importance number is produced. Everything else in Boruta stays the same.</p>
+  <pre>BORUTA                              BORUTASHAP
+1. add shadow columns               1. add shadow columns
+2. train random forest              2. train random forest
+3. importance = forest's            3. importance = average |SHAP|
+   built-in score                      over all rows
+4. best shadow = bar                4. best shadow = bar
+5. hits, repeat, decide             5. hits, repeat, decide</pre>
+  <div class="box">
+    <h3>The four lines on the SHAP slide, with numbers</h3>
+    <pre>1. Start from the average prediction        150
+2. Each feature pushes up or down           bmi high  +40
+                                            bp high   +15
+                                            age young  -5
+3. The pushes add up exactly                150 + 40 + 15 - 5 = 200
+                                            (this patient's prediction)
+4. Average |SHAP| over all rows = importance
+   bmi SHAP on 4 patients: +40, -30, +10, -20
+   absolute values: 40, 30, 10, 20  ->  average 25</pre>
+    <p class="small">The absolute value stops +40 on one patient and -40 on another from cancelling out. A noise feature pushes near 0 everywhere, so its average is small. Compare with split importance: split importance looks at how the trees were built, SHAP looks at how one prediction moved.</p>
+  </div>
+  <div class="box">
+    <h3>Shapley by hand (my own two-feature example)</h3>
+    <p class="small">v(S) is how good the model is using only the features in S. v(none) = 0, v(A) = 10, v(B) = 20, v(A and B) = 40. The order in which features join matters, so average over both orders:</p>
+    <table>
+      <thead><tr><th>Order</th><th>A's extra</th><th>B's extra</th></tr></thead>
+      <tbody>
+        <tr><td>A first, then B</td><td>10</td><td>40 - 10 = 30</td></tr>
+        <tr><td>B first, then A</td><td>40 - 20 = 20</td><td>20</td></tr>
+        <tr><td><b>Average</b></td><td><b>15</b></td><td><b>25</b></td></tr>
+      </tbody>
+    </table>
+    <p class="small">15 + 25 = 40, so the shares add up to the total. With 3 features you average over 6 orders. SHAP uses shortcuts because the number of orders explodes.</p>
+  </div>
+  <p class="small"><b>Code from the slides:</b></p>
+  <pre>from BorutaShap import BorutaShap
+Feature_Selector = BorutaShap(importance_measure='shap', classification=True)  # False for regression
+Feature_Selector.fit(X=X, y=y, n_trials=100, ...)
+Feature_Selector.plot(which_features='all')   # boxplot of features
+subset = Feature_Selector.Subset()            # data with the selected features</pre>
+  <div class="quiz" data-answer="b">
+    <p><b>Quick Check (slide):</b> What does BorutaShap change compared with the original Boruta?</p>
+    <div class="opts">
+      <button onclick="checkQuiz(this, 'a')">A. How the shadow features are created.</button>
+      <button onclick="checkQuiz(this, 'b')">B. How feature importance is measured.</button>
+      <button onclick="checkQuiz(this, 'c')">C. The idea of beating the best shadow.</button>
+      <button onclick="checkQuiz(this, 'd')">D. Nothing, it only runs faster.</button>
+    </div>
+    <div class="fb"></div>
   </div>
 </section>
 
@@ -239,6 +441,58 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
       4. Sort components by descending eigenvalue and project data.
       </p>
     </div>
+  </div>
+</section>
+
+<section id="pcadetail">
+  <span class="stepno">CONCEPT 5B · SLIDES: VARIANCE EXPLAINED, PRINCIPAL COMPONENTS, HOW MANY</span>
+  <h2>PCA in detail</h2>
+  <div class="grid2">
+    <div class="box">
+      <h3>Why reduce dimensions</h3>
+      <p class="small">8 features need 28 scatter plots and 30 features need 435, so no single plot shows them. Three reasons: understand (which features carry most of the spread), visualize (show many features in 2 or 3 dimensions), train (reduce first, then fit the model on fewer columns).</p>
+    </div>
+    <div class="box">
+      <h3>Variance explained</h3>
+      <p class="small">Variance is how spread out the data is. A direction with a lot of spread carries a lot of the information, because points differ from each other there. Some directions have much more spread than others.</p>
+    </div>
+  </div>
+  <div class="box">
+    <h3>Creating a principal component (2 features to 1)</h3>
+    <pre>feature 2
+   |        . .  .
+   |     . ..  .        points form a tilted cloud
+   |   ..  .
+   | . .
+   +-------------- feature 1
+
+Find the line along which the points spread most = PC1.
+Project every point onto it: 2 columns become 1.
+PC1 = w1 × feature 1 + w2 × feature 2</pre>
+    <p class="small">On the slide, this one component keeps 97% of the variance. Features with more variance get more influence, so scale the features first.</p>
+  </div>
+  <div class="grid2">
+    <div class="box">
+      <h3>How many components?</h3>
+      <p class="small">All components together explain 100% of the variance. You give up a little to get far fewer columns. Breast cancer data (30 features): 2 components keep 63%, 10 components keep 95%. Common rule: keep enough for 90% to 95%.</p>
+    </div>
+    <div class="box">
+      <h3>PCA never sees the labels</h3>
+      <p class="small">On the 30-feature slide, 2 components already separate malignant from benign tumours. The colours were added afterwards, so PCA found that structure from X alone. It is unsupervised.</p>
+    </div>
+  </div>
+  <pre>from sklearn.decomposition import PCA
+pca = PCA(n_components=2)
+pca.fit(X)
+X_pca = pca.transform(X)</pre>
+  <p class="small muted">Slide true or false answers: 1. "PCA keeps the two best original features" is false. 2. "With all components 100% of the variance is explained" is true. 3. "Scale before PCA" is true.</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Quick Check:</b> "PCA keeps the two best original features." True or false?</p>
+    <div class="opts">
+      <button onclick="checkQuiz(this, 'a')">A. True</button>
+      <button onclick="checkQuiz(this, 'b')">B. False, it builds new components from all features.</button>
+    </div>
+    <div class="fb"></div>
   </div>
 </section>
 
@@ -374,6 +628,24 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
   </div>
 </section>
 
+<section id="recap">
+  <span class="stepno">SLIDE: RECAP, WHICH METHOD WHEN?</span>
+  <h2>Which method when</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Method</th><th>How it works</th><th>Keeps features?</th><th>Use it when</th></tr></thead>
+      <tbody>
+        <tr><td><b>Filter</b></td><td>A statistic per feature, no model</td><td>Yes</td><td>Quick first pass over many features</td></tr>
+        <tr><td><b>Wrapper</b></td><td>Trains the model on many subsets</td><td>Yes</td><td>Few features, and accuracy matters more than compute time</td></tr>
+        <tr><td><b>Embedded</b></td><td>Selection inside training (LASSO, trees)</td><td>Yes</td><td>You already use that kind of model</td></tr>
+        <tr><td><b>Boruta / BorutaShap</b></td><td>Features must beat shuffled shadow copies</td><td>Yes</td><td>You want features that are statistically justified</td></tr>
+        <tr><td><b>PCA</b></td><td>Builds new components from all features</td><td>No, new ones</td><td>Visualizing or compressing many correlated features</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Feature selection keeps the original features, so the model stays easy to explain. PCA compresses more, but its components are harder to explain. The last column paraphrases the slide, whose text is cut off in the PDF text.</p>
+</section>
+
 <section id="oral">
   <span class="stepno">EXAM SIMULATION</span>
   <h2>Oral Exam Drill: Professor's "Why" Questions</h2>
@@ -404,6 +676,35 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
     <div>
       <p class="small"><b>Answer:</b> If you fit `StandardScaler` or `PCA` on the whole dataset before splitting, the learned means, standard deviations, and eigenvector loading vectors leak information from the test/validation sets into training (data leakage). This produces over-optimistic evaluation scores that collapse in production.</p>
     </div>
+  </details>
+</section>
+
+<section id="oral2">
+  <span class="stepno">EXAM SIMULATION 2</span>
+  <h2>More oral questions from the lecture</h2>
+  <details>
+    <summary>5. "What does variance mean when we say too many features cause high variance?"</summary>
+    <div><p class="small"><b>Answer:</b> The model changes a lot when trained on a different sample. With many noise columns, some match the target by luck, and each sample gives different lucky matches. Training accuracy is high, test accuracy is low. This is overfitting. Do not confuse it with PCA's variance, which is the spread of the data.</p></div>
+  </details>
+  <details>
+    <summary>6. "How does Boruta decide that a feature is useful?"</summary>
+    <div><p class="small"><b>Answer:</b> It shuffles each column to make a shadow copy with no link to the target, trains a random forest on real and shadow columns, and takes the best shadow importance as the bar. A real feature that beats it gets a hit. After many rounds, a binomial test on the hit counts decides: confirmed, rejected or tentative.</p></div>
+  </details>
+  <details>
+    <summary>7. "Why is the threshold the maximum shadow and not the mean?"</summary>
+    <div><p class="small"><b>Answer:</b> With many noise columns, some reach high importance by luck. The mean hides those lucky ones and lets weak features pass. The maximum makes a feature prove it is better than the luckiest noise.</p></div>
+  </details>
+  <details>
+    <summary>8. "What changes in BorutaShap?"</summary>
+    <div><p class="small"><b>Answer:</b> Only the importance measure. The shadow idea, the bar and the hit counting stay the same. The importance of a column becomes its average absolute SHAP value over all rows, which is its average push on the prediction.</p></div>
+  </details>
+  <details>
+    <summary>9. "Why does LASSO remove features, and what is the risk?"</summary>
+    <div><p class="small"><b>Answer:</b> LASSO charges a penalty for every non-zero weight. A noise feature removes little error, so its weight is pushed to exactly 0. If the penalty is too large, real features are cut too and the model underfits, so the penalty is chosen with cross-validation.</p></div>
+  </details>
+  <details>
+    <summary>10. "Which one uses the labels, Boruta or PCA?"</summary>
+    <div><p class="small"><b>Answer:</b> Boruta is supervised: its forest scores features against y. PCA is unsupervised: it only looks at the spread of X, so the class colours on its plots were added afterwards.</p></div>
   </details>
 </section>
 

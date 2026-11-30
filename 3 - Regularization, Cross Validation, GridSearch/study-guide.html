@@ -129,12 +129,55 @@ table.heat td.sel{outline:3px solid var(--ink);outline-offset:-3px}
   <p class="lede">A study guide for <code>3 - Reg &amp; CV &amp; GS (Exc).ipynb</code>, the Ames house-price exercise. Part A goes back over the lesson with the numbers from your own notebook. Part B walks the exercise task by task: what to do, hints that get stronger as you open them, and a checkpoint. You write the code this time. Open a hint only after you've tried.</p>
   <span class="coords">Advertising: 200 markets, sales in thousands of units · Ames, Iowa: 2,925 houses, 273 features, median price $160,000</span>
   <nav class="toc" aria-label="Contents">
-    <a href="#question">The question</a><a href="#penalty">Ridge vs Lasso</a><a href="#scaling">Scaling</a><a href="#cv">Cross-validation</a><a href="#grid">GridSearchCV</a>
-    <a href="#t1">Exercise tasks</a><a href="#heat">Check your grid</a><a href="#oral">Oral prep</a>
+    <a href="#map">Slide map</a><a href="#flow">ML flow</a><a href="#question">The question</a><a href="#penalty">Ridge vs Lasso</a><a href="#reg-slides">Regularization slides</a><a href="#scaling">Scaling</a><a href="#cv">Cross-validation</a><a href="#cv-slides">CV slides</a><a href="#grid">GridSearchCV</a><a href="#grid-slides">GridSearch slides</a>
+    <a href="#t1">Exercise tasks</a><a href="#heat">Check your grid</a><a href="#oral">Oral prep</a><a href="#oral2">More oral questions</a>
   </nav>
 </header>
 
+<section id="map">
+  <span class="stepno">SLIDE MAP</span>
+  <h2>Follow the slides with this guide</h2>
+  <p class="small muted">Lecture 3 slides in lecture order, by title. The right column says where this guide explains them.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Slide title</th><th>Where in this guide</th></tr></thead>
+      <tbody>
+        <tr><td>Machine Learning flow?</td><td>ML flow</td></tr>
+        <tr><td>Regularization (goal, how, trade-off, in practice)</td><td>Regularization slides</td></tr>
+        <tr><td>Regularization: three types (Lasso, Ridge, Elastic Net)</td><td>Idea 2 and Regularization slides</td></tr>
+        <tr><td>Regularization in Regression (split, fit the line, overfitting, adding bias)</td><td>Regularization slides</td></tr>
+        <tr><td>L1, L2 and Elastic Net slides · the cost of regularization</td><td>Regularization slides</td></tr>
+        <tr><td>Exercise - Regularization</td><td>Idea 2 (the slider) and Part B</td></tr>
+        <tr><td>Cross-validation (can we train and evaluate on all the data?)</td><td>CV slides and Idea 4</td></tr>
+        <tr><td>How cross-validation works · K-fold · leave-one-out</td><td>CV slides</td></tr>
+        <tr><td>Hold-out test set · Train | Validation | Test</td><td>CV slides</td></tr>
+        <tr><td>Cross-validation: code (70/15/15 split, Ridge alpha 100 and 1, cross_val_score)</td><td>Idea 1, Idea 3 and CV slides</td></tr>
+        <tr><td>Stratified sampling with K-fold</td><td>CV slides</td></tr>
+        <tr><td>GridSearch · GridSearchCV is not a replacement for CV</td><td>Idea 5 and GridSearch slides</td></tr>
+        <tr><td>GridSearchCV: Method 1 and Method 2</td><td>GridSearch slides</td></tr>
+        <tr><td>GridSearchCV: code</td><td>Idea 5</td></tr>
+        <tr><td>Key Take Aways</td><td>GridSearch slides</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <div class="part">Part A · The lesson, with your numbers</div>
+
+<section id="flow">
+  <span class="stepno">SLIDE · MACHINE LEARNING FLOW</span>
+  <h2>Where this lesson sits in the whole process</h2>
+  <p>The first slide shows the steps of any ML project. Regularization, cross-validation and grid search all belong to <b>model building</b>.</p>
+  <div class="grid3">
+    <div class="box"><h3>0. Setup</h3><p class="small">Python environment, import libraries, notebook settings.</p></div>
+    <div class="box"><h3>1. Data loading and exploration</h3><p class="small">Collect and import, inspect, EDA, data split, detect leakage.</p></div>
+    <div class="box"><h3>2. Data processing</h3><p class="small">Clean, encode and scale, feature engineering, feature selection (advanced), prevent leakage.</p></div>
+    <div class="box"><h3>3. Model building</h3><p class="small">Create a pipeline, regularization, cross-validation, grid search, train the model. <b>This lesson.</b></p></div>
+    <div class="box"><h3>4. Evaluation</h3><p class="small">Use the hold-out test set (only once), performance metrics and plots, interpretation.</p></div>
+    <div class="box"><h3>5. Deployment and monitoring</h3><p class="small">Save the model artifacts, serve predictions, track model drift.</p></div>
+  </div>
+  <p class="small muted">The text of this slide is jumbled in the PDF, so the placement of single items (for example "data split") is my best reading. Later lessons fill in the boxes: Lesson 4 is the evaluation metrics, Lesson 5 is feature selection, Lesson 6 is leakage and pipelines.</p>
+</section>
 
 <section id="question">
   <span class="stepno">IDEA 1 · THE QUESTION</span>
@@ -175,6 +218,60 @@ Lasso:  error + α × (|β₁| + |β₂| + |β₃|)     absolute values: pushes 
   </div>
 </section>
 
+<section id="reg-slides">
+  <span class="stepno">SLIDES · REGULARIZATION</span>
+  <h2>Goal, trade-off and the three types</h2>
+  <div class="grid2">
+    <div class="box"><h3>Goal</h3><p class="small">Reduce overfitting (variance) by controlling the complexity of the model.</p></div>
+    <div class="box"><h3>How</h3><p class="small">Add a penalty term to the loss. It pushes the weights toward smaller values, which gives a simpler model.</p></div>
+    <div class="box"><h3>Trade-off</h3><p class="small">You accept a little bias to get a lot less variance (the bias-variance trade-off).</p></div>
+    <div class="box"><h3>In practice</h3><p class="small">Tune the penalty strength (alpha, or C) with cross-validation or grid search.</p></div>
+  </div>
+  <h3>The slide example in plain words</h3>
+  <p class="small">The slides fit a line <code>y_hat = b1 × x + b0</code> on a training set and see that it overfits: the line chases the training points, so it would change a lot with a different sample (high variance). Adding bias means pulling the slope toward a flatter line. The line fits the training points a bit worse, but it generalizes better to new points.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th></th><th>High variance (overfit)</th><th>High bias (underfit)</th></tr></thead>
+      <tbody>
+        <tr><td>The model</td><td>Changes a lot with the training sample, memorizes</td><td>Too simple, systematically off</td></tr>
+        <tr><td>Training error</td><td>Very low</td><td>High</td></tr>
+        <tr><td>Test error</td><td>High</td><td>High</td></tr>
+        <tr><td>Regularization strength</td><td>Too weak (alpha too small)</td><td>Too strong (alpha too big)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>The three types (slides)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Type</th><th>Penalty</th><th>Effect</th><th>scikit-learn</th></tr></thead>
+      <tbody>
+        <tr><td><b>L1, Lasso</b></td><td>alpha × sum of |weights|</td><td>Limits the size of the weights. Some become exactly 0, so it also selects features.</td><td><code>Lasso</code>; <code>LogisticRegression</code> with an L1 penalty</td></tr>
+        <tr><td><b>L2, Ridge</b></td><td>alpha × sum of weights²</td><td>Shrinks all weights by the same factor. Rarely reaches 0. Good when features are correlated.</td><td><code>Ridge</code>; <code>LogisticRegression</code> with an L2 penalty</td></tr>
+        <tr><td><b>Elastic Net</b></td><td>mix of L1 and L2</td><td><code>alpha</code> is the strength, <code>l1_ratio</code> the mix (1 = pure L1). Useful with many correlated features.</td><td><code>ElasticNet(alpha, l1_ratio)</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="gotcha">
+    <span class="eyebrow">The cost of regularization (slide)</span>
+    <p class="small">It adds a hyperparameter that needs tuning: a multiplier on the penalty that sets its strength. The slides start with Ridge because the squared term is easier to understand.</p>
+  </div>
+  <div class="grid2">
+    <div class="box">
+      <h3>alpha vs C (extra)</h3>
+      <p class="small">For Ridge, Lasso and ElasticNet a bigger <code>alpha</code> means a stronger penalty. For <code>LogisticRegression</code> the knob is <code>C</code>, and it works the other way round: a smaller C means a stronger penalty. Also, alpha values of Ridge and Lasso are not comparable, because scikit-learn writes their formulas a little differently.</p>
+    </div>
+    <div class="box">
+      <h3>Code warnings in the slides (extra)</h3>
+      <p class="small">An L1 penalty on <code>LogisticRegression</code> needs <code>solver="liblinear"</code> or <code>"saga"</code>: the default solver raises an error (I tested this). And in your scikit-learn 1.9 the <code>penalty=</code> argument is deprecated since 1.8 and will be removed in 1.10, so check the current docs before copying that line.</p>
+    </div>
+  </div>
+  <div class="quiz" data-answer="a">
+    <p><b>Check:</b> two logistic regressions, one with <code>C=0.01</code> and one with <code>C=100</code>. Which has the stronger penalty?</p>
+    <div class="opts"><button data-v="a">C=0.01</button><button data-v="b">C=100</button><button data-v="c">Same, C only changes the speed</button></div>
+    <p class="fb" data-ok="Right. C is the inverse of the penalty strength, so a small C means a strong penalty (more shrinking)." data-no="For LogisticRegression, C works the other way round from alpha: small C is a strong penalty, large C is a weak one."></p>
+  </div>
+</section>
+
 <section id="scaling">
   <span class="stepno">IDEA 3 · WHY SCALE FIRST</span>
   <h2>Scale before you fine</h2>
@@ -204,6 +301,53 @@ Lasso:  error + α × (|β₁| + |β₂| + |β₃|)     absolute values: pushes 
     <p class="small"><code>cross_val_score</code> and <code>GridSearchCV</code> always pick the <i>highest</i> score. For MSE lower is better, so scikit-learn flips the sign: <code>scoring='neg_mean_squared_error'</code>. −3.34 beats −8.22. Take <code>abs()</code> or multiply by −1 when you report it.</p></div>
 </section>
 
+<section id="cv-slides">
+  <span class="stepno">SLIDES · CROSS-VALIDATION, STEP BY STEP</span>
+  <h2>How K-fold works, and what to keep for the end</h2>
+  <p>The slides ask: can we train on all the data and evaluate on all the data? K-fold cross-validation gets close to that. In order:</p>
+  <ol class="trail">
+    <li>Split the data into K equal parts (folds).</li>
+    <li>Hold one fold (1/K of the data) out as the test fold.</li>
+    <li>Train on the other folds and compute the error metric on the held-out fold.</li>
+    <li>Repeat for every fold, so each fold is the test fold once.</li>
+    <li>Average the K errors. The average is the expected performance.</li>
+  </ol>
+  <div class="grid2">
+    <div class="box"><h3>What you gain</h3><p class="small">Every row is used for training and for evaluation, and you see how the score varies across splits.</p></div>
+    <div class="box"><h3>What it costs</h3><p class="small">You repeat the computation K times. Often K = 10, so each test fold is 10% of the data. The maximum K equals the number of rows (leave-one-out), which is expensive.</p></div>
+  </div>
+  <h3>Hold-out test set: Train | Validation | Test (slides)</h3>
+  <pre>all data
+ ├─ TEST (hold-out): locked away, used ONCE at the very end
+ └─ the rest ─ "classic" split into train + validation   (no CV)
+             └ or K-fold cross-validation                (CV)
+        -> train and tune hyperparameters here
+
+final step: evaluate on TEST once.  No more edits after the test!</pre>
+  <p class="small">If you adjust hyperparameters based on the test performance, the test number is no longer an unbiased estimate. The hold-out set exists to answer "how does it do on data it never saw or affected during tuning?"</p>
+  <h3>The code on the slides</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Step</th><th>What it does</th><th>Result on the slide</th></tr></thead>
+      <tbody>
+        <tr><td>Split twice</td><td>First split: 70% train, 30% other. Second split divides the 30% into validation and test, 15% each.</td><td></td></tr>
+        <tr><td>Scale</td><td>Fit the scaler on <code>X_train</code> only. Transform train, validation and test.</td><td></td></tr>
+        <tr><td>Ridge alpha=100</td><td>Fit on train, MSE on validation.</td><td>7.32</td></tr>
+        <tr><td>Ridge alpha=1</td><td>Same, other alpha.</td><td>2.38 (better, keep it)</td></tr>
+        <tr><td>Final</td><td>MSE of the kept model on the test set, once.</td><td>2.25</td></tr>
+        <tr><td><code>cross_val_score</code></td><td>The same idea with CV on <code>X_train</code>, <code>scoring='neg_mean_squared_error'</code>. Use <code>abs(scores.mean())</code>.</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Stratified K-fold (slides)</h3>
+  <p class="small">Plain <code>KFold</code> does not care about the class proportions, so a test fold can end up with very different proportions than the original data. <code>StratifiedKFold</code> keeps the proportions in every fold. My small example: 12 rows, 9 negatives and 3 positives, 3 folds. Plain shuffled KFold (<code>random_state=1</code>) gave 1, 0 and 2 positives in the test folds. StratifiedKFold gave 1, 1 and 1. A fold with 0 positives cannot even compute recall.</p>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> you run 10-fold cross-validation on 1,000 rows. How many rows are in each test fold, and how many times is the model trained?</p>
+    <div class="opts"><button data-v="a">10 rows, 100 times</button><button data-v="b">100 rows, 10 times</button><button data-v="c">900 rows, 1 time</button></div>
+    <p class="fb" data-ok="Right. 1,000 / 10 = 100 rows per test fold, and each of the 10 folds gets one training run. That is the cost: K trainings." data-no="Each of the 10 folds is 1/10 of the data, so 100 rows. The model is trained once per fold, so 10 times."></p>
+  </div>
+</section>
+
 <section id="grid">
   <span class="stepno">IDEA 5 · GRIDSEARCHCV</span>
   <h2>Every combination, five times</h2>
@@ -219,6 +363,42 @@ Lasso:  error + α × (|β₁| + |β₂| + |β₃|)     absolute values: pushes 
     <p><b>Check:</b> your Advertising grid search picked α=0.1 with l1_ratio=1. What model is that?</p>
     <div class="opts"><button data-v="a">Ridge with a strong fine</button><button data-v="b">Plain linear regression</button><button data-v="c">Lasso with a small fine</button></div>
     <p class="fb" data-ok="Yes. l1_ratio=1 means only the Lasso fine, and α=0.1 keeps it small. With only 3 features there isn't much to remove, so a light touch wins." data-no="Look at the ElasticNet box above: what does l1_ratio=1 mean? Then: is 0.1 a big or a small fine?"></p>
+  </div>
+</section>
+
+<section id="grid-slides">
+  <span class="stepno">SLIDES · GRIDSEARCH, TWO METHODS AND THE KEY TAKEAWAYS</span>
+  <h2>What GridSearchCV is for, and how to measure its impact</h2>
+  <p>More complex models have several hyperparameters. A grid search trains and evaluates the model on every combination. <code>GridSearchCV</code> does this with cross-validation inside. The slide stresses one point: <b>GridSearchCV is not a replacement for cross-validation</b>. It uses CV internally, and its purpose is to limit overfitting while you tune the parameters.</p>
+  <h3>How to evaluate the impact of GridSearchCV (slides)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Method 1: no cross-validation</th><th>Method 2: with cross-validation</th></tr></thead>
+      <tbody>
+        <tr><td>1. Train/test split.<br>2. Train the model on the training set, evaluate on train + test.<br>3. Apply GridSearchCV to find the best parameters.<br>4. Train with the best parameters, evaluate on train + test.</td><td>1. Train/test split.<br>2. Evaluate the model with cross-validation on the training set only.<br>3. Apply GridSearchCV.<br>4. Evaluate the model with the best parameters, again with CV on the training set only.<br>5. Compare with step 2: this is the impact of the search.<br>6. Evaluate once on the test set from step 1.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">Method 2 keeps the test set out of every decision and ends with one honest score. One caution of mine: step 4 reuses folds that already chose the winner, so it is slightly optimistic. Only the test set in step 6 is fully unbiased.</p>
+  <div class="gotcha">
+    <span class="eyebrow">Code slide detail</span>
+    <p class="small">The slide prints the best estimator with a <code>normalize=False</code> argument. That argument was removed from scikit-learn long ago, so you will not see it in your version. The result <code>{'alpha': 0.1, 'l1_ratio': 1}</code> is the same one you got on the Advertising data: Lasso with a small penalty.</p>
+  </div>
+  <h3>Key takeaways (slide)</h3>
+  <ol class="trail">
+    <li>All of these approaches are valid, because each situation is different.</li>
+    <li>Have a correct train/test split: stratified for classification, time-based for forecasting.</li>
+    <li>Use cross-validation to use the training data efficiently and to choose settings.</li>
+    <li>Scale the features where needed (for example standardize numeric features).</li>
+    <li>Use regularization to balance overfitting and underfitting.</li>
+    <li>Search the hyperparameters (GridSearchCV), and include the regularization strength.</li>
+    <li>Evaluate once on a held-out test set reserved for the final check.</li>
+  </ol>
+  <p class="small muted">The last slide adds that in some course examples a simple two-part train/test split is used for simplicity.</p>
+  <div class="quiz" data-answer="c">
+    <p><b>Check:</b> what is the purpose of GridSearchCV?</p>
+    <div class="opts"><button data-v="a">It replaces cross-validation</button><button data-v="b">It makes the model train faster</button><button data-v="c">It tries every hyperparameter combination, scoring each with cross-validation</button></div>
+    <p class="fb" data-ok="Right. It is a loop over parameter combinations that uses cross-validation inside to score them. It does not replace CV." data-no="GridSearchCV is not a substitute for cross-validation and not a speed-up (it is slower, because it trains many models). It searches the parameter grid and scores each combination with CV."></p>
   </div>
 </section>
 
@@ -293,6 +473,19 @@ root_mean_squared_error(y_test, ___)</pre></div></details>
     <li>What does GridSearchCV do after it has found the best combination?</li>
     <li>Too much regularization: is that overfitting or underfitting?</li>
   </ol>
+</section>
+
+<section id="oral2">
+  <span class="stepno">ORAL EXAM PREP · FROM THE SLIDES</span>
+  <h2>More questions to say out loud</h2>
+  <div class="box"><h3>9. Where do regularization, cross-validation and grid search sit in the ML flow?</h3><p class="small">In model building (step 3), after data loading and processing and before evaluation on the hold-out test set.</p></div>
+  <div class="box"><h3>10. What is the bias-variance trade-off in regularization?</h3><p class="small">A penalty adds some bias (the weights are pulled smaller) in exchange for much lower variance, so the model overfits less.</p></div>
+  <div class="box"><h3>11. Compare L1, L2 and Elastic Net.</h3><p class="small">L1 (Lasso) penalizes |weights| and can set some weights to exactly 0. L2 (Ridge) penalizes weights squared and shrinks all of them. Elastic Net mixes both with alpha (strength) and l1_ratio (the mix).</p></div>
+  <div class="box"><h3>12. What is the cost of regularization?</h3><p class="small">An extra hyperparameter, the penalty strength (alpha or C), which you must tune with cross-validation or grid search.</p></div>
+  <div class="box"><h3>13. Walk through K-fold cross-validation and its cost.</h3><p class="small">Split into K parts, hold one out, train on the rest, score, repeat for every part, average. The cost is K times the computation. Leave-one-out is the extreme where K equals the number of rows.</p></div>
+  <div class="box"><h3>14. Why use StratifiedKFold for classification?</h3><p class="small">Plain KFold can give folds with different class proportions, even folds without a positive case. Stratified keeps the original proportions in every fold.</p></div>
+  <div class="box"><h3>15. Why a Train | Validation | Test split, and what is forbidden after the test?</h3><p class="small">Train fits the model, validation (or CV) chooses the settings, and the test gives one honest final score. After you look at the test result, you may not tune any more, or the test is no longer unbiased.</p></div>
+  <div class="box"><h3>16. Is GridSearchCV a replacement for cross-validation?</h3><p class="small">No. It uses cross-validation inside to score each parameter combination. Its purpose is to tune parameters without overfitting to a single split.</p></div>
 </section>
 
 <footer>Numbers computed from your <span class="mono">Advertising.csv</span> and <span class="mono">AMES_Final_DF.csv</span> with scikit-learn 1.9.1, the same split settings as your notebooks.</footer>

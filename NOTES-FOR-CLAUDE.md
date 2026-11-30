@@ -2,24 +2,35 @@
 
 Shared status between Claude in VS Code and Claude in the Claude app. Current state only: replace lines, don't append. Finished detail goes to `docs/archive/`, how I study to `docs/learner-profile.md`.
 
-Last updated: 2026-11-02
+Last updated: 2026-11-30
+
+## Now (2026-11-30): syllabus finished, exam revision + December project
+
+Plan in order: (1) read lesson 7 theory myself from `7 - Forecasting/study-guide.html` (Part A) next to the slides; (2) exercises 4 and 7 in their `(my notes)` copies, with the hint ladder; (3) full revision, with lessons 5 and 6 first (run them myself, rewrite AI answers in my own words). A project is due end of December (not yet given).
+
+- Upstream checked 2026-11-30: nothing new since 2026-10-20.
+- Exercise 4 `(Exc) (my notes)` copy created, not started. Start at §1 (load `0003.png`, `imshow`, shape).
+- Exercise 7 `Forecasting (Exc) (my notes)` copy created, not started. Prophet is NOT installed in `.venv` yet (`.venv/bin/pip install prophet`).
+- Lesson 5 guide numbers (97.78%, Boruta kept 50, PCA 40 = 95%) are still unverified; the exercise has never been run.
 
 ## Where I am
 
 - Lesson 1 (Intro / Recap): done.
 - Lesson 2 (Decision Trees & Random Forests): submitted (commit `609098bb`).
 - Lesson 3 (Regularization, CV, GridSearch): done. ElasticNet + GridSearchCV on Ames housing.
+- Lesson 4 (ML Model Performance Evaluation): covered in class 2026-11-10. My takeaways: understand the case first, the ROC curve matters for classification, a good model has high AUC, and at the end I decide whether I want more TPs or fewer FPs. Not yet reviewed: GridSearchCV, `predict_proba` thresholds, threshold selection (every point on the ROC curve is one threshold). No `(my notes)` copy yet. The instructor notebook shows as modified (run outputs from class) and should be restored. Open oral question: AUC 0.92, a hospital "can't miss a sick patient": move the threshold up or down, and what gets worse?
 - Lesson 5 (Feature Selection & Dimension Reduction):
   - Copies created: `5 - Feature Selection & Dimension Reduction (my notes).ipynb` and `5 - Feature Selection & Dimension Reduction (Exc) (my notes).ipynb`.
   - Skills installed globally: `humanizer` and `structural-humanizer` under `~/.gemini/config/skills/` and `~/.agents/skills/`.
   - Exercise answers refined with both passes (humanizer surface pass + structural-humanizer discourse pass).
-  - Exercise notebook: all code cells and refined questions filled and ready for Koze to run and zip manually.
-  - Interactive revision guide created: `5 - Feature Selection & Dimension Reduction/study-guide.html`.
-  - Next: Review Lesson 6 or start Lesson 5 teaching walk-through (slides, class notebook, oral-exam concepts).
+  - Exercise notebook: code and answers filled by another AI, never run (0 of 23 cells executed; the 2 Nov zip has no outputs). I still need to run it and explain every cell myself.
+  - Class notebook `(my notes)` is identical to the original: no notes of my own yet.
+  - Next: the 1-hour session above.
 - Lesson 6 (Data Leakage & Pipelines):
   - Class notebooks `6 - Data Leakage (my notes)` and `6 - Pipelines (my notes)` reviewed.
-  - Exercise `6 - Data Leakage (Exc) (my notes).ipynb` completed: all tasks and questions filled.
+  - Exercise `6 - Data Leakage (Exc) (my notes).ipynb`: all filled, but only cells up to 23 ever ran (§0–§2 start). Q17 is my own answer; Q32 onward were written by an AI. Next session (~1 h): Run All, walk through §2–§6, say the §7 scenarios in my own words.
   - Review in progress for oral exam prep (thresholds, target leakage vs overfitting, supervised vs unsupervised leakage).
+  - `6 - Data Leakage/study-guide.html` now follows the lecture slides (slide map, types in detail, detect and avoid, plain-words section, 6 more oral questions). Guides for lessons 2, 3, 5 and 6 now follow the slides; lesson 4 has a new `4 - ML Model Performance Evaluation/study-guide.html` (metrics, threshold explorer, Sonar notebook, flower hints). Lesson 7 has `7 - Forecasting/study-guide.html` (Prophet blocks toy, rolling-CV fold counter, Peyton notebook, hints for the R exercise). Online copies of the lesson 2 and 3 guides are older than the local files. Unreadable slide parts are flagged inside each guide.
 
 ## Plans
 
