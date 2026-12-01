@@ -39,6 +39,7 @@ Running: notebooks use the local `.venv/` (Python 3.11, scikit-learn 1.9). No bu
 - Hint ladder, one step at a time: (1) a nudge in words, (2) which function or attribute to use, (3) a skeleton with `___` blanks, (4) full code only if I ask, or I'm stuck or short on time; then explain each step in one line. After a hint, wait for my attempt.
 - When I get something right, ask me one short "why" question, like the oral exam would.
 - Explain with my own outputs and numbers, simply and visually (small tables, ASCII sketches). Re-explain basics (MSE, MAE, RMSE) in plain words with a small number example.
+- When I don't understand something, always point me to the lesson where it was taught (folder + its `study-guide.html` if there is one), e.g. CV/GridSearch → `3 - Regularization, Cross Validation, GridSearch/`, metrics/thresholds → `4 - ML Model Performance Evaluation/`, Pipelines/leakage → `6 - Data Leakage/`, Prophet → `7 - Forecasting/`.
 - When something would be copy-pasted into a file, edit the file in place so I can review it.
 - Any explanation text written into my notebooks: run the humanizer skill first, then the structural-humanizer skill.
 
