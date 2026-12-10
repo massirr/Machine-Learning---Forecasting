@@ -35,6 +35,17 @@ Still to work on:
 - What it means when the best value is at the edge of the grid (alpha=0.1 was the smallest value in my small grid).
 - MAE vs RMSE in plain words: RMSE punishes big misses more.
 
+## From the take-home, Part 1 exploration (2026-12-10)
+
+- Didn't see any "surprises" in `describe()` until shown histograms. A visual works much better for me than the stats table.
+- Called a long right tail "skewed to the left". Skew is named after the **tail**: pile on the left + tail on the right = right-skewed (mean > median).
+- Mistook the two humps in latitude/longitude (LA and SF Bay Area) for capping walls. Missed the biggest wall: `median_house_value` at 500,001.
+- Capping clicked with the bathroom-scale example (a scale that stops at 150 kg). Then explained the age-52 wall correctly myself.
+- Called the target (`median_house_value`) a "feature". Keep target and features apart in the oral.
+- Thought a model with two rows at age 52 "always predicts the same value"; it still uses the other features (income, location).
+- Thought negative longitudes were bad for plotting; they're just "west of Greenwich".
+- Didn't know `isna().sum()`; understood chaining once shown on a 3-row toy table.
+
 ## From lesson 6 (2026-10-20)
 
 - Understood: why 3.1 gives 100% (memorizing), TP/FN from probabilities at a threshold, the Pipeline/ColumnTransformer recipe (5 columns → 36), scaling before the split changes mean/std (LotArea mean 10,719 train vs 10,517 all).
