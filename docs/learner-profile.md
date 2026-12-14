@@ -46,6 +46,13 @@ Still to work on:
 - Thought negative longitudes were bad for plotting; they're just "west of Greenwich".
 - Didn't know `isna().sum()`; understood chaining once shown on a 3-row toy table.
 
+## From the take-home, Part 1 model and evaluation (2026-12-14)
+
+- Train/test split: confused `X_train`, `X_test`, `y_train`, and `y_test` as separate groups, and first thought `y_train` validates predictions. They are paired by row: `X_train` + `y_train` train; `X_test` makes predictions; `y_test` evaluates them. Scoring on `y_train` is an in-sample score, not usually called target leakage.
+- Baseline vs. Forest: the median `DummyRegressor` learns one constant from `y_train` and ignores feature values; the Random Forest learns the feature-to-price relationship from preprocessed `X_train` plus `y_train`. The Pipeline fits preprocessing on train data, then reuses it on raw `X_test`.
+- MAPE: initially passed predictions before actuals. Always use `mean_absolute_percentage_error(y_test, predictions)`; the first argument is the actual value used as the percentage denominator. The function returns a fraction, so multiply by 100 for a percent.
+- Metric display: initially printed `baseline_mape` under MAE and RMSE labels, making the dollar errors look like ~50. Print `baseline_mae` and `baseline_rmse`; these California house values are USD, not Euros. RMSE is larger than MAE here because it gives large misses more weight.
+
 ## From lesson 6 (2026-10-20)
 
 - Understood: why 3.1 gives 100% (memorizing), TP/FN from probabilities at a threshold, the Pipeline/ColumnTransformer recipe (5 columns → 36), scaling before the split changes mean/std (LotArea mean 10,719 train vs 10,517 all).
@@ -58,3 +65,6 @@ Still to work on:
 - Target leakage vs. model fitting (2026-10-25): confused the `groupby('churn').mean()` table with overfitting/underfitting. Clarified: that table is raw EDA on raw data, not model training. It reveals target leakage (features created *after* the customer decided to churn, like `retention_offer_sent`), which breaks causality in production.
 - ROC trade-off wording (2026-11-10): I said "more true positive rate or false negative rate", but TPR = 1 − FNR, so they move together. The real choice is TPR vs FPR (catch more positives vs. raise more false alarms), and the threshold sets it.
 - FP vs FN business cost: initially thought FNs are "never a big deal"; reinforced that in churn (and medical/fraud), FNs (missed churners) are often far more costly than FPs (unnecessary discount email).
+- Precision vs recall reasoning (2026-12-12): churn → recall, answered right. Spam → "precision, because we want to catch all emails even if they are not spam". The conclusion was right but the reason was the recall reason ("catch all" = recall). The real reason: FP = a real email sent to the spam folder, which costs more than one spam reaching the inbox. Check that I explain the why from the cost of each mistake, not only name the metric.
+- Imputer choice (take-home 2c, 2026-12-12): picked median for the right reason (huge districts pull the mean up), but said "left skew" again (it's right-skewed: the tail points right) and thought imputing with the median would reduce the skew. It doesn't: it only picks the fill number for ~1% of rows, and the column's shape stays the same. Toy example that worked: 300, 400, 434, 500, 6,445 gives a mean of 1,616 and a median of 434.
+- ColumnTransformer (take-home 2c, 2026-12-12): "no idea what I did". Copied lesson 6 from memory and gave 4-item tuples (kept the inner Pipeline's step name "imputer"), passed whole DataFrames (`data`) instead of lists of column names, and passed the **target** (`median_house_value`) as the categorical column. Needed the picture: each line = (name, tool, which columns), like sorting columns into tools.
