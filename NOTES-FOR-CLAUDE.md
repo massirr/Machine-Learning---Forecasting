@@ -2,15 +2,17 @@
 
 Shared status between Claude in VS Code and Claude in the Claude app. Current state only: replace lines, don't append. Finished detail goes to `docs/archive/`, how I study to `docs/learner-profile.md`.
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
-## Now (2026-12-14): syllabus finished, exam revision + December project
+## Now (2026-12-15): take-home exam review
 
-Plan in order: (1) Lesson 7 exercise in its `(my notes)` copy; (2) Part 2 Prophet; (3) revision, with lessons 5 and 6 first. Take-home due **2026-12-18**, own target 2026-12-15; submitted as a zip of the whole folder, not a commit link. Part 1: California housing Random Forest; Part 2: Prophet on Auckland daily cycling counts. Part 1 sections 1–2 are complete; Section 3 uses the median DummyRegressor baseline ($174,000) and Pipeline(preprocessor, RandomForestRegressor(random_state=42)). Section 4 test results: RF MAPE 17.689% vs baseline 50.158%, MAE $29,844.82 vs $76,438.11, RMSE $44,500.30 vs $99,091.63. 4f/g use CV on X_train/y_train; 4g results: RF 18.22%, Decision Tree 24.68%, Linear Regression 27.59% mean MAPE, so RF was lowest among the three compared. Conclusion notes that district-value metrics do not measure actual bank losses. X_test supplies features for predictions; y_test holds the actual targets for those same rows and is used afterward to score them. Next: in a new chat, work on the Lesson 7 exercise and Part 2. AI must not choose models, metrics, features, or data treatment; Koze decides. Keep explanations plain and tied to the assignment.
+Take-home due **2026-12-18**; submit a zip of the whole folder, not a commit link. Part 1: California housing Random Forest; Part 2: Prophet on Auckland daily cycling counts. Part 1 sections 1–2 are complete; Section 3 uses the median DummyRegressor baseline ($174,000) and Pipeline(preprocessor, RandomForestRegressor(random_state=42)). Section 4 test results: RF MAPE 17.689% vs baseline 50.158%, MAE $29,844.82 vs $76,438.11, RMSE $44,500.30 vs $99,091.63. 4f/g use CV on X_train/y_train; 4g results: RF 18.22%, Decision Tree 24.68%, Linear Regression 27.59% mean MAPE. Conclusion notes district-value metrics do not measure actual bank losses. X_test supplies features for predictions; y_test holds actual targets used to score them afterward.
+
+Lesson 7 exercise is complete in `Forecasting (Exc) (my notes).ipynb`; all 20 code cells ran without errors. Part 2 is in the actual `Exam Assignment Part 2.ipynb` at Koze's explicit request, rewritten into smaller first-person sections. It compares sun/wind/rain with sun/wind/rain/temp using four rolling 151-day CV windows on 2014–2017, then tests both on observed Jan–May 2018. Adding temp made a small, consistent improvement: pooled CV MAE/RMSE/MAPE moved 116.74/156.38/18.16% to 115.45/155.65/18.03%; 2018 scores moved 124.55/176.00/25.76% to 121.41/172.98/25.26%. Counts-only ARIMA(1,1,1), selected by training AIC, scored 226.35/294.19/46.59% on the test. June 1 forecasts are unscored because no count is supplied. CV/test use recorded future weather; a live forecast needs weather forecast inputs. Part 2 outputs are cleared; all code cells were executed in memory successfully, so run all in VS Code to repopulate outputs. Review both completed notebooks before submission. AI must not choose models, metrics, features, or data treatment; Koze decides. Keep explanations plain and tied to the assignment.
 
 - Upstream checked 2026-11-30: nothing new since 2026-10-20.
 - Exercise 4 `(Exc) (my notes)` copy created, not started. Start at §1 (load `0003.png`, `imshow`, shape).
-- Exercise 7 `Forecasting (Exc) (my notes)` copy created, not started. Prophet 1.5.0 installed 2026-12-01. Note: `.venv/bin/pip` is broken (venv was made at the old `/Volumes/Koze_disk/...` path); use `.venv/bin/python -m pip`.
+- Exercise 7: completed in `Forecasting (Exc) (my notes).ipynb`; instructor notebook untouched. Prophet 1.5.0 is installed. Note: `.venv/bin/pip` is broken (venv was made at the old `/Volumes/Koze_disk/...` path); use `.venv/bin/python -m pip`.
 - Lesson 5 guide numbers (97.78%, Boruta kept 50, PCA 40 = 95%) are still unverified; the exercise has never been run.
 
 ## Where I am
