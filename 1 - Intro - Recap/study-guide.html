@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recap: From Data to First Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#16191e; --ink-soft:#3d444d;
+  --paper:#f4f4f2; --surface:#f7f8f5; --accent:#b0c9e2; --paper-strong:#649fd3;
+  --accent-coral:#e28568; --accent-apricot:#ecaa4f; --accent-rose:#d983ae;
+  --positive:#2e7d4f; --negative:#c0392b; --white:#ffffff;
+  --border-hard:2px solid var(--ink);
+  --shadow:7px 7px 0 var(--ink); --shadow-sm:5px 5px 0 var(--ink);
+  --font:Manrope,"Avenir Next","Segoe UI Variable","Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html{overflow-x:hidden}
+*{border-radius:0!important;box-sizing:border-box}
+body{color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(22,25,30,0.14) 1.5px,transparent 1.5px);background-size:22px 22px;
+  padding-inline:24px;padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:28px}
+.wrap>*{min-width:0}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.85rem,3.5vw,3rem);line-height:1;letter-spacing:-.03em;max-width:18ch}
+h2{display:inline-block;justify-self:start;font-size:1.25rem;padding:.45rem .8rem;background:var(--paper-strong);color:var(--ink)}
+section:nth-of-type(4n+2) h2{background:var(--accent-coral)}
+section:nth-of-type(4n+3) h2{background:var(--accent-apricot)}
+section:nth-of-type(4n) h2{background:var(--accent-rose)}
+h3{font-size:1rem}
+p{margin:0}
+code,.mono{font-family:var(--mono);font-size:.84em;overflow-wrap:anywhere}
+code{background:var(--white);border:1px solid var(--ink);padding:0 4px}
+.eyebrow,.stepno,.part{font-size:.8rem;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft)}
+header,section{background:var(--surface);border:var(--border-hard);box-shadow:var(--shadow);padding:24px;display:grid;gap:16px}
+.lede{color:var(--ink-soft);max-width:64ch}
+.coords{font-family:var(--mono);font-size:.76rem;color:var(--ink-soft)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:.85rem;font-weight:700;color:var(--ink);text-decoration:none;background:var(--white);border:var(--border-hard);padding:4px 10px;transition:transform .18s ease,background-color .18s ease}
+nav.toc a:hover{background:var(--accent);transform:translateY(-1px)}
+.part{padding-block:8px 0;font-size:.9rem;color:var(--ink)}
+.task{background:var(--accent);border:var(--border-hard);padding:12px 16px}
+.task b{font-weight:800}
+details{border:var(--border-hard);background:var(--white)}
+details summary{cursor:pointer;padding:10px 14px;font-weight:700;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+ ";font-weight:800}
+details[open] summary::before{content:"– "}
+details[open] summary{border-bottom:var(--border-hard)}
+details>div{padding:12px 14px 14px;display:grid;gap:10px}
+summary:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible,td:focus-visible{outline:3px solid var(--paper-strong);outline-offset:2px}
+pre{background:var(--white);border:var(--border-hard);padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.5;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.grid2>*{min-width:0}
+.box{background:var(--white);border:var(--border-hard);padding:14px;display:grid;gap:10px;min-width:0}
+.box>*{min-width:0}
+.muted{color:var(--ink-soft)} .small{font-size:.9rem}
+button{font-family:var(--font);font-size:.9rem;font-weight:700;border:var(--border-hard);background:var(--accent);color:var(--ink);padding:6px 12px;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .18s ease,background-color .18s ease}
+button:hover{transform:translateY(-1px)}
+button:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper-strong)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;padding-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-family:var(--mono);font-size:.8rem;font-variant-numeric:tabular-nums;background:var(--white)}
+th,td{border:1px solid var(--ink);padding:6px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink);font-weight:700;background:var(--surface)}
+.gotcha{border:var(--border-hard);border-left:8px solid var(--negative);padding:12px 14px;background:var(--white);display:grid;gap:6px}
+.gotcha .eyebrow{color:var(--negative)}
+.quiz{display:grid;gap:10px}
+.quiz .opts{display:flex;flex-wrap:wrap;gap:12px;padding-bottom:6px}
+.fb{font-size:.92rem;min-height:1.4em;font-weight:600}
+.fb.ok{color:var(--positive)} .fb.no{color:var(--negative)}
+.slider{display:grid;grid-template-columns:170px 1fr 80px;gap:10px;align-items:center;font-family:var(--mono);font-size:.78rem}
+.slider>*{min-width:0}
+.slider output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.verdict{font-size:1.1rem;font-weight:800}
+.hbars{display:grid;gap:6px}
+.hbar{display:grid;grid-template-columns:180px 1fr 64px;gap:8px;align-items:center;font-family:var(--mono);font-size:.76rem}
+.hbar>*{min-width:0}
+.hbar .t{height:14px;background:var(--surface);border:1px solid var(--ink);position:relative}
+.hbar .f{position:absolute;inset:0 auto 0 0;background:var(--paper-strong)}
+.hbar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.hbar .f.bad{background:var(--negative)}
+.cm td{text-align:center;min-width:52px;cursor:pointer}
+.cm td.tp{font-weight:700;color:var(--positive)}
+.cm td.fp{color:var(--negative);font-weight:700}
+.cm td.fn{color:var(--negative);font-weight:700}
+.cm td.tn{font-weight:700;color:var(--positive)}
+.cm td.sel{background:var(--accent)}
+ol.trail{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.pipe-row{display:flex;align-items:center;flex-wrap:wrap;gap:0}
+.pipe-step{background:var(--white);border:var(--border-hard);padding:8px 14px;font-family:var(--mono);font-size:.78rem;font-weight:700}
+.pipe-arrow{font-size:1.2rem;padding:0 6px;color:var(--ink-soft)}
+footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
+@media (max-width:720px){header,section{box-shadow:var(--shadow-sm);padding:16px}body{padding-inline:12px}}
+@media (max-width:560px){.slider{grid-template-columns:1fr 70px}.slider label{grid-column:1/-1}.hbar{grid-template-columns:120px 1fr 52px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.cmt td,.cmt th{text-align:center}
+.cmt td:first-child,.cmt th:first-child{text-align:left}
+.txt table{font-family:var(--font);font-size:.88rem}
+@media (max-width:560px){.txt table{min-width:560px}}
+.txt td,.txt th{white-space:normal;text-align:left;vertical-align:top}
+.grid2{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="eyebrow">Machine Learning &amp; Forecasting · Lesson 1 + exam recap</span>
+  <h1>Recap: From Data to First Model</h1>
+  <p class="lede">Short revision guide for the lesson 1 notebook. It also covers the topics of the exam recap slides that the other guides barely explain: supervised vs unsupervised, clustering, outliers and creating features.</p>
+  <span class="coords">California housing · 20,640 districts · 80/20 split, 16,512 training rows · scikit-learn 1.9</span>
+  <nav class="toc" aria-label="Contents">
+    <a href="#map">Five stages</a>
+    <a href="#types">Supervised or not</a>
+    <a href="#cluster">Clustering</a>
+    <a href="#eda">First look</a>
+    <a href="#outliers">Outliers</a>
+    <a href="#split">Split</a>
+    <a href="#prep">Missing &amp; text</a>
+    <a href="#scale">Scaling</a>
+    <a href="#features">New features</a>
+    <a href="#fit">Under- &amp; overfitting</a>
+    <a href="#oral">Oral prep</a>
+  </nav>
+</header>
+
+<section id="map">
+  <span class="stepno">EXAM RECAP SLIDES</span>
+  <h2>The five stages, and where to study each one</h2>
+  <p>The last lecture (course summary) turns the semester into one project blueprint. If you can walk through these five stages out loud, you have a frame for almost any oral question.</p>
+  <div class="scroll txt"><table>
+    <thead><tr><th>Stage</th><th>What the slides list</th><th>Where to study it</th></tr></thead>
+    <tbody>
+      <tr><td>1. Foundation &amp; discovery</td><td>load data, train-test split, exploration, heatmap, outliers, PCA</td><td>this guide; PCA: <a href="../5%20-%20Feature%20Selection%20%26%20Dimension%20Reduction/study-guide.html">Lesson 5 guide</a></td></tr>
+      <tr><td>2. Data refinement</td><td>missing values, dummy variables, scaling, feature engineering</td><td>this guide; Boruta: <a href="../5%20-%20Feature%20Selection%20%26%20Dimension%20Reduction/study-guide.html">Lesson 5 guide</a></td></tr>
+      <tr><td>3. Model construction</td><td>pipeline, underfitting, overfitting, regularization, ensembles</td><td><a href="../6%20-%20Data%20Leakage/study-guide.html">pipeline (6)</a>, <a href="../3%20-%20Regularization%2C%20Cross%20Validation%2C%20GridSearch/study-guide.html">regularization (3)</a>, <a href="../2%20-%20Decision%20Trees%20-%20Random%20Forests/study-guide.html">forests (2)</a></td></tr>
+      <tr><td>4. Rigorous validation</td><td>cross-validation, grid search, tuning</td><td><a href="../3%20-%20Regularization%2C%20Cross%20Validation%2C%20GridSearch/study-guide.html">Lesson 3 guide</a></td></tr>
+      <tr><td>5. Final inspection</td><td>choose metrics, regression and classification metrics, compare models</td><td><a href="../4%20-%20ML%20Model%20Performance%20Evaluation/study-guide.html">Lesson 4 guide</a></td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Forecasting is not on the summary slides. It was Lecture 7 and Part 2 of your take-home, so study it from the <a href="../7%20-%20Forecasting/study-guide.html">Lesson 7 guide</a>.</p>
+</section>
+
+<div class="part">Part A · Know the problem and the data</div>
+
+<section id="types">
+  <span class="stepno">RECAP · CHOOSING A MODELING APPROACH</span>
+  <h2>Supervised or unsupervised?</h2>
+  <p>Ask one question: <b>do I have the right answers in my data?</b> If there is a target column to learn from, it is supervised. If not, it is unsupervised.</p>
+  <div class="scroll txt"><table>
+    <thead><tr><th>Family</th><th>Task</th><th>What comes out</th><th>Example from class</th></tr></thead>
+    <tbody>
+      <tr><td>Supervised</td><td>Regression</td><td>a number</td><td>California house value, Melbourne price</td></tr>
+      <tr><td>Supervised</td><td>Classification</td><td>a class</td><td>penguin species, loan yes/no, churn</td></tr>
+      <tr><td>Unsupervised</td><td>Clustering</td><td>groups nobody labelled</td><td>districts grouped by location (next section)</td></tr>
+      <tr><td>Unsupervised</td><td>Dimension reduction</td><td>fewer, new columns</td><td>PCA on the digits, Lesson 5</td></tr>
+    </tbody>
+  </table></div>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> you have 2,000 customers and a column that says who left. You want to predict who leaves next. What is this?</p>
+    <div class="opts"><button data-v="a">Regression</button><button data-v="b">Classification</button><button data-v="c">Clustering</button></div>
+    <p class="fb" aria-live="polite" data-ok="Right. There is a target (left or stayed) and it is a class, so supervised classification." data-no="There is a known answer column, so it is supervised. The answer is a class (left or stayed), not a number."></p>
+  </div>
+</section>
+
+<section id="cluster">
+  <span class="stepno">RECAP · CLUSTERING</span>
+  <h2>Clustering: groups without answers</h2>
+  <p>Clustering puts rows that look alike in the same group. K-means is the best-known method. You choose the number of groups, <b>k</b>, and then it repeats two steps:</p>
+  <pre>place k centres
+repeat until the centres stop moving:
+    1. give every row to its nearest centre
+    2. move each centre to the average of its rows</pre>
+  <p>I ran K-means with k = 3 on only <code>longitude</code> and <code>latitude</code> of the 16,512 training districts. It never saw a price:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Group found</th><th>Centre (lon, lat)</th><th>Districts</th><th>Median house value</th></tr></thead>
+    <tbody>
+      <tr><td>Bay Area and the north</td><td>−121.92, 38.10</td><td>6,251</td><td>$179,500</td></tr>
+      <tr><td>Los Angeles and San Diego</td><td>−117.88, 33.82</td><td>8,777</td><td>$189,000</td></tr>
+      <tr><td>Central Valley</td><td>−119.70, 35.99</td><td>1,484</td><td>$88,700</td></tr>
+    </tbody>
+  </table></div>
+  <p>I looked up the prices afterwards. The Central Valley group is about half as expensive, although K-means only used the map position. That is the point of unsupervised learning: it finds structure, and you give it a meaning.</p>
+  <div class="gotcha"><span class="eyebrow">Say this at the oral</span><p class="small">K-means uses distances, so features with big numbers dominate. Scale first when the columns have different units. Also, there is no accuracy score, because there is no right answer to compare with.</p></div>
+  <p class="small muted">The recap slides only name clustering; they do not mention K-means. The K-means steps and this example are extra, so you have something concrete to say.</p>
+</section>
+
+<section id="eda">
+  <span class="stepno">NOTEBOOK · EXPLORATION</span>
+  <h2>First look: four questions</h2>
+  <p>The recap asks four questions before any modeling. These are the answers for the California housing data (<code>housing.csv</code>):</p>
+  <div class="scroll txt"><table>
+    <thead><tr><th>Question</th><th>How to check</th><th>Answer here</th></tr></thead>
+    <tbody>
+      <tr><td>How much data?</td><td><code>housing.shape</code></td><td>20,640 districts, 10 columns</td></tr>
+      <tr><td>Which data types?</td><td><code>housing.info()</code></td><td>9 numeric, 1 text (<code>ocean_proximity</code>)</td></tr>
+      <tr><td>Correlations?</td><td>heatmap of <code>.corr()</code></td><td><code>median_income</code> is strongest with the price: 0.69</td></tr>
+      <tr><td>Outliers?</td><td>histogram, box plot, scatter plot</td><td>districts with a huge population, see below</td></tr>
+    </tbody>
+  </table></div>
+  <p>Also count the missing values: 207 rows have no <code>total_bedrooms</code>.</p>
+  <div class="gotcha"><span class="eyebrow">Correlation is not everything</span><p class="small">Correlation only sees straight-line links. Longitude has −0.05 with the price, which looks useless, but location clearly matters. It works in clusters, not in a line.</p></div>
+</section>
+
+<section id="outliers">
+  <span class="stepno">RECAP · OUTLIERS</span>
+  <h2>Outliers, skew and caps are three different things</h2>
+  <div class="grid2">
+    <div class="box"><h3>Outlier</h3><p class="small">A value far away from the rest. One district has 13 households and 6,532 people: 502 people per house. The median is 2.8.</p></div>
+    <div class="box"><h3>Skew</h3><p class="small">The whole shape leans. Population has a long tail on the <b>right</b>, so it is right-skewed. Name it after the tail.</p></div>
+    <div class="box"><h3>Cap</h3><p class="small">Values are cut off at a limit. House value stops at $500,001 in 965 districts. The real value is unknown, not extreme.</p></div>
+  </div>
+  <h3>The 1.5 × IQR rule</h3>
+  <p>This is what a box plot uses. IQR is the width of the middle half of the data. For population in the training set:</p>
+  <pre>Q1 = 787      Q3 = 1,726      IQR = 1,726 − 787 = 939
+upper limit = 1,726 + 1.5 × 939 = 3,134.5
+→ 969 of 16,512 districts are above it (max 16,305)</pre>
+  <div class="scroll txt"><table>
+    <thead><tr><th>What to do</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td>Keep it</td><td>it is real, and the model can handle it (trees split on order, so they hardly care)</td></tr>
+      <tr><td>Fix or remove it</td><td>it is clearly a mistake, like an age of 400</td></tr>
+      <tr><td>Transform it</td><td>a long tail: take the log, as the notebook does with population</td></tr>
+    </tbody>
+  </table></div>
+  <div class="quiz" data-answer="a">
+    <p><b>Check:</b> 969 districts are above the limit. Should you delete them all?</p>
+    <div class="opts"><button data-v="a">No, first find out why they are high</button><button data-v="b">Yes, outliers are always errors</button><button data-v="c">Yes, it is less than 10%</button></div>
+    <p class="fb" aria-live="polite" data-ok="Right. In a skewed column the rule flags many normal big districts. It tells you where to look, not what to delete." data-no="The rule only tells you where to look. Large districts are real, and deleting them means the model never learns about them."></p>
+  </div>
+</section>
+
+<section id="split">
+  <span class="stepno">NOTEBOOK · CREATE A TEST SET</span>
+  <h2>Split first, and stratify when it matters</h2>
+  <p>The test set is put away <b>before</b> you learn anything from the data. A random split can be unlucky, so a <b>stratified</b> split keeps the same mix in both parts. The notebook makes five income groups and stratifies on them:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Income group</th><th>All data</th><th>Random test set</th><th>Stratified test set</th></tr></thead>
+    <tbody>
+      <tr><td>1 (lowest)</td><td>3.98%</td><td>4.24%</td><td>4.00%</td></tr>
+      <tr><td>2</td><td>31.88%</td><td>30.74%</td><td>31.88%</td></tr>
+      <tr><td>3</td><td>35.06%</td><td>34.52%</td><td>35.05%</td></tr>
+      <tr><td>4</td><td>17.63%</td><td>18.41%</td><td>17.64%</td></tr>
+      <tr><td>5 (highest)</td><td>11.44%</td><td>12.09%</td><td>11.43%</td></tr>
+    </tbody>
+  </table></div>
+  <p>The random split is about 1 point off in group 2. The stratified one is almost exact. Income is the strongest feature, so the test set should have the right mix of it.</p>
+  <p class="small muted">In classification you stratify on the target, so both parts have the same share of each class. Why the test set stays locked: <a href="../6%20-%20Data%20Leakage/study-guide.html">Lesson 6 guide</a>.</p>
+</section>
+
+<div class="part">Part B · Prepare the data and build the first model</div>
+
+<section id="prep">
+  <span class="stepno">NOTEBOOK · DATA CLEANING AND ENCODING</span>
+  <h2>Missing values and text columns</h2>
+  <h3>Three options for the missing <code>total_bedrooms</code></h3>
+  <div class="scroll txt"><table>
+    <thead><tr><th>Option</th><th>You lose</th></tr></thead>
+    <tbody>
+      <tr><td>Drop the rows</td><td>168 training districts</td></tr>
+      <tr><td>Drop the column</td><td>the whole feature</td></tr>
+      <tr><td>Fill with the median (434)</td><td>nothing, but the filled values are a guess</td></tr>
+    </tbody>
+  </table></div>
+  <p>The notebook picks the median. A few huge districts pull the mean up, but the median stays at a typical district. The imputer learns 434 from the <b>training</b> set and uses it on the test set too.</p>
+  <h3>Text to numbers</h3>
+  <div class="grid2">
+    <div class="box"><h3>Ordinal encoding</h3><p class="small">One column with 0, 1, 2, 3, 4. The model thinks 4 is more than 0. Fine for bad &lt; average &lt; good.</p></div>
+    <div class="box"><h3>One-hot encoding (dummies)</h3><p class="small">One 0/1 column per category. No fake order. <code>ocean_proximity</code> becomes 5 columns.</p></div>
+  </div>
+  <div class="quiz" data-answer="c">
+    <p><b>Check:</b> why not simply use 0 to 4 for ocean_proximity?</p>
+    <div class="opts"><button data-v="a">The model cannot read integers</button><button data-v="b">It uses too much memory</button><button data-v="c">It invents an order that does not exist</button></div>
+    <p class="fb" aria-live="polite" data-ok="Right. INLAND = 1 and NEAR OCEAN = 4 would mean that one is bigger than the other." data-no="The model can read 0 to 4, and that is the danger: it treats them as an order."></p>
+  </div>
+</section>
+
+<section id="scale">
+  <span class="stepno">NOTEBOOK · FEATURE SCALING</span>
+  <h2>Scaling: what does one wrong value do?</h2>
+  <p>Rooms go up to 39,320 and income only to 15. Models that use distances or penalties need comparable scales. Two ways:</p>
+  <div class="grid2">
+    <div class="box"><h3>Min-max (normalization)</h3><p class="small"><code>(value − min) / (max − min)</code><br>Everything ends up between 0 and 1.</p></div>
+    <div class="box"><h3>Standardization</h3><p class="small"><code>(value − mean) / std</code><br>Mean becomes 0, std becomes 1. No fixed limits.</p></div>
+  </div>
+  <p>Imagine one extra district with a typing error in <code>median_income</code>. Move the slider and watch where the normal districts go. The bars show the middle half of all districts (from 2.56 to 4.75).</p>
+  <div class="slider"><label for="bad">Wrong income value</label><input id="bad" type="range" min="15" max="100" step="1" value="15"><output id="bado"></output></div>
+  <div class="hbars" id="sbars"></div>
+  <p class="small" id="snote" aria-live="polite"></p>
+  <p class="small">Min-max uses the maximum, so one wrong value squeezes everybody. The mean and std use all 16,513 rows, so one value changes them only a little. With just a few rows, standardization would suffer too.</p>
+  <div class="gotcha"><span class="eyebrow">Which models need it?</span><p class="small">Linear models with a penalty (Ridge, Lasso), PCA and K-means need scaling. Trees and forests do not: a split like income &lt; 5 only uses the order of the values.</p></div>
+</section>
+
+<section id="features">
+  <span class="stepno">RECAP · CREATE NEW FEATURES</span>
+  <h2>Feature engineering: combine columns</h2>
+  <p>The recap lists three techniques: select features (Boruta), reduce dimensions (PCA), and <b>create new features</b>. The first two are in Lesson 5. Creating means combining columns into something that says more.</p>
+  <p><code>total_rooms</code> mostly tells you how big the district is. Rooms <i>per house</i> says something about the houses:</p>
+  <pre>housing["rooms_per_house"] = housing["total_rooms"] / housing["households"]
+housing["bedrooms_ratio"]  = housing["total_bedrooms"] / housing["total_rooms"]</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Feature</th><th>Correlation with house value</th></tr></thead>
+    <tbody>
+      <tr><td>total_bedrooms</td><td>0.055</td></tr>
+      <tr><td>total_rooms</td><td>0.137</td></tr>
+      <tr><td>rooms_per_house (new)</td><td>0.144</td></tr>
+      <tr><td><b>bedrooms_ratio (new)</b></td><td><b>−0.256</b></td></tr>
+    </tbody>
+  </table></div>
+  <p>The minus sign means that districts where a large part of the rooms are bedrooms tend to be cheaper. Look at the size of the number, not only the sign: 0.256 is stronger than 0.137.</p>
+  <p class="small muted">Not every idea helps. Rooms per house barely improves here, so check a new feature with cross-validation before you keep it. These features are extra; your lesson 1 notebook does not create them.</p>
+</section>
+
+<section id="fit">
+  <span class="stepno">NOTEBOOK · FIRST MODEL · RECAP: THE BALANCING ACT</span>
+  <h2>Underfitting and overfitting, with real numbers</h2>
+  <p>The notebook ends with linear regression: a training RMSE of $68,233 and the conclusion that it <b>underfits</b>. I ran two more models with the same preprocessing and 5-fold cross-validation (CV):</p>
+  <div class="scroll txt"><table>
+    <thead><tr><th>Model</th><th>RMSE on training data</th><th>RMSE in CV</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr><td>Linear regression</td><td>$68,233</td><td>$68,322</td><td>bad on both: <b>underfitting</b> (high bias)</td></tr>
+      <tr><td>Decision tree, no limit</td><td>$0</td><td>$68,363</td><td>perfect on training, bad on new data: <b>overfitting</b> (high variance)</td></tr>
+      <tr><td>Random forest</td><td>$18,058</td><td>$49,410</td><td>best on new data, but still a clear gap</td></tr>
+    </tbody>
+  </table></div>
+  <p>Look at the first two rows. In CV they are equally bad, but for opposite reasons. You only see the reason when you put the training score next to the CV score.</p>
+  <div class="grid2">
+    <div class="box"><h3>Fix underfitting</h3><p class="small">Stronger model, better features, less regularization.</p></div>
+    <div class="box"><h3>Fix overfitting</h3><p class="small">Limit the tree, add regularization, use an ensemble, get more data.</p></div>
+  </div>
+  <div class="gotcha"><span class="eyebrow">The labels on this recap slide look swapped</span><p class="small">The slide "The balancing act" puts "Good fit" next to the red zigzag line and "Overfitting" next to the smooth green curve. It should be the other way round: the zigzag runs through almost every point, so it memorizes (overfitting), and the smooth curve follows the pattern (good fit).</p></div>
+  <div class="gotcha"><span class="eyebrow">Error in the last cell of your notebook</span><p class="small"><code>mean_squared_error(..., squared=False)</code> no longer works in your scikit-learn version. Use <code>root_mean_squared_error(housing_labels, housing_predictions)</code> from <code>sklearn.metrics</code>. You should get about 68,233.</p></div>
+  <div class="quiz" data-answer="b">
+    <p><b>Check:</b> training RMSE $20,000, CV RMSE $70,000. What do you try first?</p>
+    <div class="opts"><button data-v="a">A stronger model</button><button data-v="b">Make the model simpler or limit it</button><button data-v="c">Remove the test set</button></div>
+    <p class="fb" aria-live="polite" data-ok="Right. A big gap between training and CV is overfitting, so reduce the complexity." data-no="The model is good on data it has seen and bad on new data. That is overfitting, so a stronger model makes it worse."></p>
+  </div>
+</section>
+
+<section id="oral">
+  <span class="stepno">ORAL EXAM PREP</span>
+  <h2>Questions to say out loud</h2>
+  <p class="small muted">Answer first, then open the box.</p>
+  <details><summary>1. Walk me through a machine learning project.</summary><div><p class="small">Foundation (load, split, explore), refinement (missing values, encoding, scaling, features), construction (pipeline and model), validation (cross-validation, grid search), final inspection (one test with a metric that fits the goal).</p></div></details>
+  <details><summary>2. What is the difference between supervised and unsupervised learning?</summary><div><p class="small">Supervised learns from a known target: regression predicts a number, classification a class. Unsupervised has no target: clustering finds groups, PCA makes fewer columns.</p></div></details>
+  <details><summary>3. How does K-means work, and what do you have to choose?</summary><div><p class="small">You choose k. Each row goes to the nearest centre, each centre moves to the average of its rows, and this repeats until nothing moves. Scale first, because it uses distances.</p></div></details>
+  <details><summary>4. What do you do when you find outliers?</summary><div><p class="small">First ask why they are there. Fix or remove mistakes, keep real values, and transform a long tail, for example with a log.</p></div></details>
+  <details><summary>5. Why use a stratified split?</summary><div><p class="small">A random split can change the mix. Stratifying keeps the same proportions in train and test, for example of the classes or of income groups.</p></div></details>
+  <details><summary>6. Why the median and not the mean to fill total_bedrooms?</summary><div><p class="small">The column is right-skewed. A few huge districts pull the mean up, while the median stays at a typical district.</p></div></details>
+  <details><summary>7. Why one-hot encoding instead of numbers 0 to 4?</summary><div><p class="small">The numbers would create an order between categories that does not exist.</p></div></details>
+  <details><summary>8. Min-max or standardization, and which one is sensitive to outliers?</summary><div><p class="small">Min-max depends on the smallest and largest value, so one outlier squeezes the rest. Standardization uses the mean and std, which move less in a big dataset.</p></div></details>
+  <details><summary>9. Give an example of a feature you could create.</summary><div><p class="small">Bedrooms divided by rooms. It has a correlation of −0.26 with the house value, stronger than bedrooms (0.06) or rooms (0.14) alone.</p></div></details>
+  <details><summary>10. How do you see the difference between underfitting and overfitting?</summary><div><p class="small">Compare the training and CV scores. Both bad means underfitting. Training very good and CV much worse means overfitting.</p></div></details>
+  <details><summary>11. “There is no best metric, only suitable ones.” What does that mean?</summary><div><p class="small">The metric follows the goal. If missing a case is expensive, use recall. If big misses hurt, use RMSE. In your take-home you chose MAPE, because a bank looks at the error relative to the house price.</p></div></details>
+</section>
+
+<footer>Numbers computed from <span class="mono">datasets/housing/housing.csv</span> with the notebook's stratified split (<code>random_state=42</code>, scikit-learn 1.9.1). Correlations, medians and clusters use the training set only; shape, missing values and caps use the full file. Recap slides: <a href="https://thomasmore.instructure.com/courses/56444/modules/items/4078448">Canvas, exam recap</a>.</footer>
+</div>
+
+<script>
+// Quizzes
+document.querySelectorAll('.quiz').forEach(q=>{const fb=q.querySelector('.fb');
+  q.querySelectorAll('button[data-v]').forEach(b=>b.addEventListener('click',()=>{
+    q.querySelectorAll('button[data-v]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
+    const ok=b.dataset.v===q.dataset.answer;fb.textContent=ok?fb.dataset.ok:fb.dataset.no;fb.className='fb '+(ok?'ok':'no');}));});
+
+// Scaling toy: real median_income statistics of the training set, plus one wrong row
+const N=16512, MEAN=3.8704281431686045, STD=1.8918785264327533, MIN=0.4999, Q1=2.5625, Q3=4.75;
+const bad=document.getElementById('bad');
+function scaled(v){
+  const mean=(N*MEAN+v)/(N+1), std=Math.sqrt((N*(STD*STD+MEAN*MEAN)+v*v)/(N+1)-mean*mean);
+  return {mm:[(Q1-MIN)/(v-MIN),(Q3-MIN)/(v-MIN)], st:[(Q1-mean)/std,(Q3-mean)/std]};
+}
+function bar(label,a,b,lo,hi){const p=x=>(x-lo)/(hi-lo)*100;
+  return '<div class="hbar"><span>'+label+'</span><div class="t"><div class="f" style="left:'+p(a)+'%;right:'+(100-p(b))+'%"></div></div><span>'+(b-a).toFixed(2)+'</span></div>';}
+function draw(){const v=+bad.value,s=scaled(v);
+  document.getElementById('bado').textContent=v;
+  document.getElementById('sbars').innerHTML=bar('min-max (0 to 1)',s.mm[0],s.mm[1],0,1)+bar('standard (−2 to 2)',s.st[0],s.st[1],-2,2);
+  document.getElementById('snote').innerHTML='Middle half after min-max: <b>'+s.mm[0].toFixed(2)+' to '+s.mm[1].toFixed(2)+'</b>. After standardization: <b>'+s.st[0].toFixed(2)+' to '+s.st[1].toFixed(2)+'</b>. The number next to each bar is its width.';}
+bad.addEventListener('input',draw);draw();
+</script>
+</body>
+</html>

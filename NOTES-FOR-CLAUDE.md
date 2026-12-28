@@ -2,7 +2,7 @@
 
 Shared status between Claude in VS Code and Claude in the Claude app. Current state only: replace lines, don't append. Finished detail goes to `docs/archive/`, how I study to `docs/learner-profile.md`.
 
-Last updated: 2026-12-15
+Last updated: 2026-12-28
 
 ## Now (2026-12-15): take-home exam review
 
@@ -13,11 +13,11 @@ Lesson 7 exercise is complete in `Forecasting (Exc) (my notes).ipynb`; all 20 co
 - Upstream checked 2026-11-30: nothing new since 2026-10-20.
 - Exercise 4 `(Exc) (my notes)` copy created, not started. Start at §1 (load `0003.png`, `imshow`, shape).
 - Exercise 7: completed in `Forecasting (Exc) (my notes).ipynb`; instructor notebook untouched. Prophet 1.5.0 is installed. Note: `.venv/bin/pip` is broken (venv was made at the old `/Volumes/Koze_disk/...` path); use `.venv/bin/python -m pip`.
-- Lesson 5 guide numbers (97.78%, Boruta kept 50, PCA 40 = 95%) are still unverified; the exercise has never been run.
+- Lesson 5 guide numbers checked 2026-12-28 on a temporary copy: test scores, Boruta 50 and PCA 40 are right, the CV column was wrong and is corrected. Koze still has to run the exercise. The exercise answer "CV stayed steady at 0.9740" doesn't match: all 64 pixels give 0.9777, Boruta 0.9740.
 
 ## Where I am
 
-- Lesson 1 (Intro / Recap): done.
+- Lesson 1 (Intro / Recap): done. `1 - Intro - Recap/study-guide.html` also covers the exam recap topics (supervised vs unsupervised, clustering, outliers, new features).
 - Lesson 2 (Decision Trees & Random Forests): submitted (commit `609098bb`).
 - Lesson 3 (Regularization, CV, GridSearch): done. ElasticNet + GridSearchCV on Ames housing.
 - Lesson 4 (ML Model Performance Evaluation): covered in class 2026-11-10. My takeaways: understand the case first, the ROC curve matters for classification, a good model has high AUC, and at the end I decide whether I want more TPs or fewer FPs. Not yet reviewed: GridSearchCV, `predict_proba` thresholds, threshold selection (every point on the ROC curve is one threshold). No `(my notes)` copy yet. The instructor notebook shows as modified (run outputs from class) and should be restored. Open oral question: AUC 0.92, a hospital "can't miss a sick patient": move the threshold up or down, and what gets worse?

@@ -10,7 +10,7 @@ For checking Koze's work. Don't show these before Koze has run their own code.
   - Tentative: 0 features.
   - Rejected: 14 features (all on outer vertical boundary columns: `pixel_x_0` and `pixel_x_7`, rank 2 through 12).
 - **Model Evaluation (Random Forest, n_estimators=200)**:
-  - All 64 features: 5-fold CV 0.9740, Test accuracy = 0.9667 (96.7%).
+  - All 64 features: 5-fold CV 0.9777, Test accuracy = 0.9667 (96.7%).
   - Boruta 50 features: 5-fold CV 0.9740, Test accuracy = 0.9711 (97.1%).
 - **PCA on `X_train_scaled`**:
   - PC1 explains ~11.92%, PC2 explains ~9.67%, PC1 + PC2 explains ~21.59% (~22%).
@@ -21,9 +21,9 @@ For checking Koze's work. Don't show these before Koze has run their own code.
     - 99% variance: 54 components.
   - Without scaling: 95% variance reached in 29 components (center pixels dominate unscaled variance).
 - **Pipelines**:
-  - Logistic Regression (All 64): CV 0.9688, Test = 0.9778 (97.8%).
-  - Logistic Regression (PCA 40): CV 0.9547, Test = 0.9600 (96.0%).
-  - Random Forest (PCA 40): CV 0.9302, Test = 0.9511 (95.1%).
+  - Logistic Regression (All 64): CV 0.9703, Test = 0.9778 (97.8%).
+  - Logistic Regression (PCA 40): CV 0.9658, Test = 0.9600 (96.0%).
+  - Random Forest (PCA 40): CV 0.9621, Test = 0.9511 (95.1%).
 - **PCA component curve for Logistic Regression**:
   - k=2: 0.5111
   - k=5: 0.7844
