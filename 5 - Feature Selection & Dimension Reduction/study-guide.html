@@ -157,7 +157,7 @@ footer{padding-block:8px;color:var(--ink-soft);font-size:.9rem}
     </div>
     <div class="box">
       <h3>3. Visualization Barrier</h3>
-      <p class="small">With 30 features, inspecting all pairwise relationships requires <b>435 separate scatter plots</b> ($30 \times 29 / 2$).</p>
+      <p class="small">With 30 features, inspecting all pairwise relationships requires <b>435 separate scatter plots</b> (30 × 29 / 2).</p>
     </div>
   </div>
   <div class="gotcha">
@@ -203,7 +203,7 @@ A row is one customer. A column is one feature.</pre>
     <div class="box">
       <h3>1. Filter Methods</h3>
       <p class="small">Score features using a statistical metric <b>before any model is trained</b>.</p>
-      <p class="small muted"><b>Metrics:</b> Pearson correlation, Mutual Information / Information Gain, $\chi^2$ test.<br><b>Analogy:</b> Screening CVs on paper before interviewing anyone.</p>
+      <p class="small muted"><b>Metrics:</b> Pearson correlation, Mutual Information / Information Gain, χ² test.<br><b>Analogy:</b> Screening CVs on paper before interviewing anyone.</p>
     </div>
     <div class="box">
       <h3>2. Wrapper Methods</h3>
@@ -213,7 +213,7 @@ A row is one customer. A column is one feature.</pre>
     <div class="box">
       <h3>3. Embedded Methods</h3>
       <p class="small">Feature selection happens <b>inside model training</b> as a natural mathematical penalty.</p>
-      <p class="small muted"><b>Examples:</b> LASSO ($L_1$ penalty shrinks coefficients to exactly zero), Random Forest Gini impurity reduction.<br><b>Analogy:</b> Learning on the job; weak contributors get phased out.</p>
+      <p class="small muted"><b>Examples:</b> LASSO (L1 penalty shrinks coefficients to exactly zero), Random Forest Gini impurity reduction.<br><b>Analogy:</b> Learning on the job; weak contributors get phased out.</p>
     </div>
     <div class="box">
       <h3>4. Hybrid Methods</h3>
@@ -288,13 +288,13 @@ A row is one customer. A column is one feature.</pre>
 
   <ol class="trail">
     <li><b>Step 1: Create Shadow Features</b><br>
-    Duplicate every column and randomly shuffle its values. Shuffling preserves the exact empirical distribution (mean, variance, min, max) while completely destroying any relationship with the target $y$.</li>
+    Duplicate every column and randomly shuffle its values. Shuffling preserves the exact empirical distribution (mean, variance, min, max) while completely destroying any relationship with the target <i>y</i>.</li>
     <li><b>Step 2: Merge Real and Shadow Features</b><br>
-    Concatenate original features $X$ and shadow features $X_{shadow}$ side-by-side (doubling the column count to $2p$).</li>
+    Concatenate original features X and shadow features X<sub>shadow</sub> side-by-side (doubling the column count to 2p).</li>
     <li><b>Step 3: Train Random Forest &amp; Measure Z-Score</b><br>
-    Train a random forest on the combined dataset. Compute each feature's importance $Z = \text{mean}(imp) / \text{std}(imp)$ across all trees. A feature gets a <b>"hit"</b> if its $Z$-score exceeds the <b>maximum $Z$-score among all shadow features</b>.</li>
+    Train a random forest on the combined dataset. Compute each feature's importance <code>Z = mean(importance) / std(importance)</code> across all trees. A feature gets a <b>"hit"</b> if its Z-score exceeds the <b>maximum Z-score among all shadow features</b>.</li>
     <li><b>Step 4: Binomial Test &amp; Iterate</b><br>
-    Repeat across multiple rounds (default 50–100 trials). Hit counts follow a binomial distribution under the null hypothesis ($p=0.5$). Features statistically above the threshold are <b>Confirmed</b>; features significantly below are <b>Rejected</b> and dropped from subsequent rounds.</li>
+    Repeat across multiple rounds (default 50–100 trials). Hit counts follow a binomial distribution under the null hypothesis (p = 0.5). Features statistically above the threshold are <b>Confirmed</b>; features significantly below are <b>Rejected</b> and dropped from subsequent rounds.</li>
   </ol>
 
   <div class="quiz" data-answer="b">
@@ -357,7 +357,7 @@ A row is one customer. A column is one feature.</pre>
     </div>
     <div class="box">
       <h3>Applied to ML (SHAP)</h3>
-      <p class="small">Each feature is a "player", the model prediction is the "bonus". SHAP measures the fair share of prediction shift attributed to each feature ($y - \bar{y}$).</p>
+      <p class="small">Each feature is a "player", the model prediction is the "bonus". SHAP measures the fair share of prediction shift attributed to each feature (prediction − average prediction).</p>
     </div>
   </div>
   <div class="gotcha">
@@ -425,7 +425,7 @@ subset = Feature_Selector.Subset()            # data with the selected features<
   <span class="stepno">CONCEPT 5 · UNSUPERVISED COMPRESSION</span>
   <h2>Principal Component Analysis (PCA)</h2>
   <p>PCA does <b>not</b> select features. It creates <b>new</b> orthogonal features (principal components) that are linear combinations of all original features:</p>
-  <p><code>PC_k = w_{k,1} X_1 + w_{k,2} X_2 + \dots + w_{k,p} X_p</code></p>
+  <p><code>PC_k = w1 × feature 1 + w2 × feature 2 + … + wp × feature p</code></p>
   <div class="grid2">
     <div class="box">
       <h3>The Smoothie Analogy</h3>
@@ -435,8 +435,8 @@ subset = Feature_Selector.Subset()            # data with the selected features<
     <div class="box">
       <h3>Mathematical Steps</h3>
       <p class="small">
-      1. Standardize $X$ (mean=0, std=1)<br>
-      2. Compute covariance matrix $\Sigma = \frac{1}{n} X^T X$<br>
+      1. Standardize X (mean=0, std=1)<br>
+      2. Compute covariance matrix <code>Σ = (1/n) · XᵀX</code><br>
       3. Compute eigenvectors (directions) and eigenvalues (variance)<br>
       4. Sort components by descending eigenvalue and project data.
       </p>
@@ -532,7 +532,7 @@ X_pca = pca.transform(X)</pre>
         <tr style="background:#f0fff4">
           <td><b>Logistic Regression (All 64)</b></td>
           <td>64</td>
-          <td>96.88%</td>
+          <td>97.03%</td>
           <td><b>97.78%</b></td>
           <td>0.048 s</td>
         </tr>
@@ -546,27 +546,28 @@ X_pca = pca.transform(X)</pre>
         <tr>
           <td>Random Forest (All 64)</td>
           <td>64</td>
-          <td>97.40%</td>
+          <td>97.77%</td>
           <td>96.67%</td>
           <td>0.178 s</td>
         </tr>
         <tr>
           <td>Logistic Regression (PCA 40)</td>
           <td>40</td>
-          <td>95.47%</td>
+          <td>96.58%</td>
           <td>96.00%</td>
           <td>0.011 s</td>
         </tr>
         <tr style="background:#fff5f5">
           <td>Random Forest (PCA 40)</td>
           <td>40</td>
-          <td>93.02%</td>
+          <td>96.21%</td>
           <td>95.11%</td>
           <td>0.228 s</td>
         </tr>
       </tbody>
     </table>
   </div>
+  <p class="small muted">CV and test scores checked on 28 Dec 2026 by running the exercise with scikit-learn 1.9.1. The CV column was wrong before that. Fit times differ per computer, so only compare them roughly.</p>
 
   <div class="grid2">
     <div class="box">
@@ -575,7 +576,7 @@ X_pca = pca.transform(X)</pre>
     </div>
     <div class="box">
       <h3>Why Random Forest Drops on PCA</h3>
-      <p class="small">Decision trees split on single, orthogonal coordinates ($x_j \le c$). Original pixels are sparse and localized. PCA mixes all pixels into dense linear combinations, which forces trees to build awkward staircase approximations.</p>
+      <p class="small">Decision trees split on single, orthogonal coordinates (<code>x_j ≤ c</code>). Original pixels are sparse and localized. PCA mixes all pixels into dense linear combinations, which forces trees to build awkward staircase approximations.</p>
     </div>
   </div>
 </section>
@@ -605,8 +606,8 @@ X_pca = pca.transform(X)</pre>
         </tr>
         <tr>
           <td><b>Supervision</b></td>
-          <td>Supervised (uses labels $y$ to judge importance)</td>
-          <td>Unsupervised (looks only at variance in $X$)</td>
+          <td>Supervised (uses labels y to judge importance)</td>
+          <td>Unsupervised (looks only at variance in X)</td>
         </tr>
         <tr>
           <td><b>Tree model compatibility</b></td>
@@ -660,7 +661,7 @@ X_pca = pca.transform(X)</pre>
   <details>
     <summary>2. "Why does a Random Forest perform worse on PCA components than on the raw Boruta pixels?"</summary>
     <div>
-      <p class="small"><b>Answer:</b> Decision trees make axis-aligned cuts ($x_j \le c$). When PCA rotates the feature space into linear combinations of 64 pixels, the clean, localized spatial structure is lost. To partition a diagonal rotated boundary, trees must build complex multi-step staircase splits, increasing variance and error.</p>
+      <p class="small"><b>Answer:</b> Decision trees make axis-aligned cuts (<code>x_j ≤ c</code>). When PCA rotates the feature space into linear combinations of 64 pixels, the clean, localized spatial structure is lost. To partition a diagonal rotated boundary, trees must build complex multi-step staircase splits, increasing variance and error.</p>
     </div>
   </details>
 
